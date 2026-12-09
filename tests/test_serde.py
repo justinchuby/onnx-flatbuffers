@@ -1,5 +1,4 @@
 import gc
-import io
 import mmap
 import os
 import struct
@@ -53,6 +52,7 @@ def test_mapped_graph_and_tensor_views(tmp_path):
     model, expected = _model()
     path = tmp_path / "model.onnx2"
     fb.save(model, path)
+    assert path.read_bytes() == fb.serialize(model)
 
     table = fb.open_model(path)
     raw = fb.tensor_data(table.Graph().Initializer(0))
@@ -109,7 +109,9 @@ def test_binary_strings_and_packed_weights():
 
 def test_nested_types_and_zero_valued_attributes():
     value = ValueInfoProto(name="x")
+    value.type.optional_type.elem_type.denotation = "SEQUENCE"
     tensor = value.type.optional_type.elem_type.sequence_type.elem_type.tensor_type
+    value.type.optional_type.elem_type.sequence_type.elem_type.denotation = "TENSOR"
     tensor.elem_type = TensorProto.FLOAT
     tensor.shape.dim.add(dim_value=0, denotation="DATA_BATCH")
     tensor.shape.dim.add(dim_param="width")
@@ -125,6 +127,30 @@ def test_nested_types_and_zero_valued_attributes():
     assert np.signbit(loaded.graph.node(0).attributes["alpha"].value)
 
 
+def test_function_input_value_info_and_zero_model_version():
+    value = ir.Value(
+        name="x", type=ir.TensorType(ir.DataType.FLOAT), shape=ir.Shape(["batch"]),
+        doc_string="function input", metadata_props={"key": "value"},
+    )
+    node = ir.Node("", "Identity", [value], outputs=[ir.Value(name="y")])
+    function = ir.Function(
+        domain="test", name="Identity", overload="", attributes=[],
+        graph=ir.Graph([value], node.outputs, nodes=[node], opset_imports={"": 23}),
+    )
+    model = ir.Model(
+        ir.Graph([], [], nodes=[], opset_imports={"": 23}),
+        ir_version=11, model_version=0, functions=[function],
+    )
+    loaded = fb.deserialize(fb.serialize(model))
+    result = loaded.functions[("test", "Identity", "")].inputs[0]
+    assert loaded.model_version == 0
+    assert result.dtype == ir.DataType.FLOAT
+    assert str(result.shape[0]) == "batch"
+    assert result.doc_string == "function input"
+    assert result.metadata_props == {"key": "value"}
+    assert loaded.functions[("test", "Identity", "")].graph.node(0).inputs[0] is result
+
+
 def test_reject_non_model_and_external_weights(tmp_path):
     path = tmp_path / "invalid.onnx2"
     path.write_bytes(b"")
@@ -132,6 +158,8 @@ def test_reject_non_model_and_external_weights(tmp_path):
         fb.open_model(path)
     with pytest.raises(ValueError, match="identifier"):
         fb.deserialize(b"not a model")
+    with pytest.raises(ValueError, match="OFB2"):
+        fb.deserialize(b"\x08\x00\x00\x00OFBS" + b"\x00" * 8)
 
     model, _ = _model()
     value = model.graph.initializers["weight"]
@@ -175,29 +203,24 @@ def valid_models(draw):
 @settings(max_examples=100, deadline=None)
 @given(valid_models())
 def test_property_valid_model_round_trip(example):
-    from onnx_flatbuffers.serde import _write_model
-
     proto, expected, initializer = example
     checker.check_model(proto)
     model = ir.serde.deserialize_model(proto)
-    stream = io.BytesIO()
-    _write_model(model, stream)
-    for encoded in (fb.serialize(model), stream.getvalue()):
-        loaded = fb.deserialize(encoded)
-        rebuilt = ir.serde.serialize_model(loaded)
-        checker.check_model(rebuilt)
-        original = ir.serde.serialize_model(model)
-        tensor = (
-            loaded.graph.initializers["weight"].const_value if initializer
-            else loaded.graph.node(0).attributes["value"].value
-        )
-        np.testing.assert_array_equal(tensor.numpy(), expected)
-        # Normalize only the representational difference between typed and raw tensor data.
-        for candidate in (original, rebuilt):
-            t = candidate.graph.initializer[0] if initializer else candidate.graph.node[0].attribute[0].t
-            for field in ("raw_data", "float_data", "double_data", "int32_data", "int64_data"):
-                t.ClearField(field)
-        assert rebuilt == original
+    loaded = fb.deserialize(fb.serialize(model))
+    rebuilt = ir.serde.serialize_model(loaded)
+    checker.check_model(rebuilt)
+    original = ir.serde.serialize_model(model)
+    tensor = (
+        loaded.graph.initializers["weight"].const_value if initializer
+        else loaded.graph.node(0).attributes["value"].value
+    )
+    np.testing.assert_array_equal(tensor.numpy(), expected)
+    # Normalize only the representational difference between typed and raw tensor data.
+    for candidate in (original, rebuilt):
+        t = candidate.graph.initializer[0] if initializer else candidate.graph.node[0].attribute[0].t
+        for field in ("raw_data", "float_data", "double_data", "int32_data", "int64_data"):
+            t.ClearField(field)
+    assert rebuilt == original
 
 
 @pytest.mark.skipif(not os.environ.get("ONNX_FB_LARGE_TEST"), reason="opt-in 2 GiB integration test")
@@ -221,7 +244,7 @@ def test_native_vector64_beyond_two_gib(tmp_path):
             tensor = table.Graph().Initializer(index)
             array = fb.tensor_data(tensor)
             mapping = _mapping(array)
-            field = tensor._tab.Pos + tensor._tab.Offset(22)
+            field = tensor._tab.Pos + tensor._tab.Offset(16)
             relative = struct.unpack_from("<Q", mapping, field)[0]
             vector = field + relative
             positions.append((relative, struct.unpack_from("<Q", mapping, vector)[0]))

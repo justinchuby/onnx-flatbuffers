@@ -1,0 +1,27 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ".[test]"
+      - name: Run tests
+        shell: bash
+        run: |
+          available_kib=$(df -Pk "${RUNNER_TEMP}" | awk 'NR == 2 {print $4}')
+          if [[ $(getconf LONG_BIT) == 64 && "$available_kib" -ge 3145728 ]]; then
+            export ONNX_FB_LARGE_TEST=1
+          else
+            echo "::notice::Skipping the >2 GiB integration test: requires 64-bit and 3 GiB free."
+          fi
+          python -m pytest --basetemp "${RUNNER_TEMP}/onnx-flatbuffers-pytest"

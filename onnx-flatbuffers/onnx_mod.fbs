@@ -78,11 +78,6 @@ enum DataType : int32 {
   FLOAT8E8M0 = 24,
 }
 
-enum TensorDataLocation : uint8 {
-  DEFAULT = 0,
-  EXTERNAL = 1,
-}
-
 enum OperatorStatus : uint8 {
   EXPERIMENTAL = 0,
   STABLE = 1,
@@ -167,7 +162,7 @@ table TensorAnnotation {
 
 // For simplicity, we will have only two data fields
 // - string_data for string
-// - raw_data for all other types
+// - raw_data64 for all other types
 table Tensor {
   name:string;
   doc_string:string;
@@ -175,11 +170,7 @@ table Tensor {
   dims:[int64];
   data_type:DataType;
 
-  raw_data:[ubyte];
   string_data:[string];
-
-  external_data:[StringStringEntry];
-  data_location:TensorDataLocation;
 
   metadata_props:[StringStringEntry];
   raw_data64:[ubyte] (vector64);
@@ -243,18 +234,18 @@ table TensorType {
 
 // pb:TypeProto.Sequence
 table SequenceType {
-  elem_type:ValueType;
+  elem_type:TypeInfo;
 }
 
 // pb:TypeProto.Map
 table MapType {
   key_type:DataType;
-  value_type:ValueType;
+  value_type:TypeInfo;
 }
 
 // pb:TypeProto.Optional
 table OptionalType {
-  elem_type:ValueType;
+  elem_type:TypeInfo;
 }
 
 // pb:TypeProto.SparseTensor
@@ -355,4 +346,4 @@ table Model {
 }
 
 root_type Model;
-file_identifier "OFBS";
+file_identifier "OFB2";

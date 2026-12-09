@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import math
 import mmap
 import os
@@ -17,8 +18,8 @@ from google.protobuf.descriptor import FieldDescriptor as Field
 
 from . import fbs
 
-_IDENTIFIER = b"OFBS"
-_RAW64_SLOT = 9
+_IDENTIFIER = b"OFB2"
+_RAW64_SLOT = 6
 _U64 = struct.Struct("<Q")
 _CHUNK_SIZE = 8 * 1024 * 1024
 _TABLES = {
@@ -42,17 +43,12 @@ _SCALAR_SLOTS = {
     "ShardedDim": {"Axis": 0},
     "SimpleShardedDim": {"NumShards": 1},
     "SparseTensorType": {"ElemType": 0},
-    "Tensor": {"DataType": 3, "DataLocation": 7},
+    "Tensor": {"DataType": 3},
     "TensorType": {"ElemType": 0},
     "MapType": {"KeyType": 0},
 }
 _ATTRIBUTE_PROTO = "onnx.FunctionProto.attribute_proto"
 _ATTRIBUTE_NAMES = "onnx.FunctionProto.attribute"
-_NESTED_TYPES = {
-    "onnx.TypeProto.Sequence.elem_type",
-    "onnx.TypeProto.Optional.elem_type",
-    "onnx.TypeProto.Map.value_type",
-}
 _TYPE_TAGS = {
     name: getattr(fbs.ValueType, name)
     for name in ("tensor_type", "sparse_tensor_type", "sequence_type", "optional_type", "map_type")
@@ -127,22 +123,9 @@ def _encode(builder, proto):
             )
         skip.update(("dim_value", "dim_param"))
     elif table == "Tensor":
-        external = proto.data_location == onnx.TensorProto.EXTERNAL or proto.external_data
-        if external and not isinstance(builder, _PayloadBuilder):
-            raise ValueError(f"Tensor {proto.name!r} is external; embed it in the IR model before saving.")
-        if proto.HasField("segment"):
-            raise ValueError(f"Tensor {proto.name!r} is segmented; convert it to a dense tensor before saving.")
-        if external:
+        if proto.data_type != onnx.TensorProto.STRING:
             fields["RawData64"] = int(proto.external_data[0].value)
             skip.update(("external_data", "data_location"))
-        elif proto.data_type != onnx.TensorProto.STRING:
-            raw = (
-                proto.raw_data if proto.HasField("raw_data")
-                else ir.serde.deserialize_tensor(proto).tobytes()
-            )
-            builder.Prep(16, len(raw))
-            fields["RawData"] = builder.CreateByteVector(raw)
-        skip.update(("raw_data", "float_data", "int32_data", "int64_data", "double_data", "uint64_data"))
     elif table == "Function":
         defaults = {attribute.name: attribute for attribute in proto.attribute_proto}
         attributes = [
@@ -160,14 +143,7 @@ def _encode(builder, proto):
         name = _accessor(field)
         if not hasattr(fbs, table + "Add" + name):
             raise ValueError(f"ONNX field {field.full_name} is not supported by the FlatBuffers schema.")
-        if field.full_name in _NESTED_TYPES:
-            if value.HasField("denotation"):
-                raise ValueError(f"Nested type denotation in {field.full_name} cannot be represented.")
-            tag, offset = _build_type(builder, value)
-            if not tag:
-                raise ValueError(f"Nested type in {field.full_name} has no value.")
-            fields[name + "Type"], fields[name] = tag, offset
-        elif field.is_repeated:
+        if field.is_repeated:
             if field.type == Field.TYPE_MESSAGE:
                 values = [_encode(builder, item) for item in value]
             elif field.type in (Field.TYPE_STRING, Field.TYPE_BYTES):
@@ -219,11 +195,9 @@ def _decode(table, proto, tensors):
                 proto.dim_param = value.DimParam().decode("utf-8")
             elif tag:
                 raise ValueError(f"Unknown FlatBuffers ONNX dimension tag {tag}.")
-    elif kind == "Tensor" and (table.DataLocation() or table.ExternalDataLength()):
-        raise ValueError("External tensor references are not supported; embed the weights in the file.")
 
     for field in proto.DESCRIPTOR.fields:
-        if field.full_name == _ATTRIBUTE_NAMES or (kind == "Tensor" and field.name == "raw_data"):
+        if field.full_name == _ATTRIBUTE_NAMES:
             continue
         name = _accessor(field)
         read = getattr(table, name, None)
@@ -233,9 +207,7 @@ def _decode(table, proto, tensors):
             continue
         if read is None:
             continue
-        if field.full_name in _NESTED_TYPES:
-            _decode_type(table, name, getattr(proto, field.name), tensors)
-        elif field.is_repeated:
+        if field.is_repeated:
             values = getattr(proto, field.name)
             for index in range(getattr(table, name + "Length")()):
                 item = read(index)
@@ -313,12 +285,10 @@ def _transform_tensors(model, transform):
 
 
 def serialize(model: ir.Model) -> bytes:
-    """Serialize an ONNX IR model using legacy inline vectors (under 2 GiB)."""
-    builder = flatbuffers.Builder(1024)
-    builder.ForceDefaults(True)
-    root = _encode(builder, ir.serde.serialize_model(model))
-    builder.Finish(root, file_identifier=_IDENTIFIER)
-    return bytes(builder.Output())
+    """Serialize an ONNX IR model with native 64-bit tensor vectors to bytes."""
+    stream = io.BytesIO()
+    _write_model(model, stream)
+    return stream.getvalue()
 
 
 def _materialize(table: fbs.Model) -> ir.Model:
@@ -326,6 +296,13 @@ def _materialize(table: fbs.Model) -> ir.Model:
     tensors = []
     _decode(table, proto, tensors)
     model = ir.serde.deserialize_model(proto)
+    # Upstream serde applies function value_info to node outputs, but not to inputs.
+    for function_proto in proto.functions:
+        key = (function_proto.domain, function_proto.name, function_proto.overload)
+        inputs = {value.name: value for value in model.functions[key].inputs}
+        for info in function_proto.value_info:
+            if info.name in inputs:
+                ir.serde.deserialize_value_info_proto(info, inputs[info.name])
     _transform_tensors(
         model, lambda tensor: tensors[int(tensor.location)] if isinstance(tensor, ir.ExternalTensor) else tensor
     )
@@ -339,10 +316,10 @@ def deserialize(buffer: bytes | mmap.mmap | memoryview) -> ir.Model:
 
 def _root(buffer):
     if len(buffer) < 8 or buffer[4:8] != _IDENTIFIER:
-        raise ValueError("Not an OFBS ONNX FlatBuffers model (missing OFBS identifier).")
+        raise ValueError("Not a native ONNX FlatBuffers model (missing OFB2 identifier).")
     offset = struct.unpack_from("<I", buffer)[0]
     if not 8 <= offset <= len(buffer) - 4:
-        raise ValueError("Invalid OFBS root table offset.")
+        raise ValueError("Invalid OFB2 root table offset.")
     return fbs.Model.GetRootAs(buffer)
 
 
@@ -350,21 +327,17 @@ def tensor_data(tensor: fbs.Tensor) -> np.ndarray:
     """Return a zero-copy byte view of an embedded numeric tensor."""
     table = tensor._tab
     slot = table.Offset(4 + 2 * _RAW64_SLOT)
-    if slot:
-        if not tensor.RawDataIsNone():
-            raise ValueError("Tensor has both raw_data and raw_data64 vectors.")
-        field = table.Pos + slot
-        relative = _U64.unpack_from(table.Bytes, field)[0]
-        vector = field + relative
-        if relative < 8 or vector % 8 or vector + 8 > len(table.Bytes):
-            raise ValueError("Invalid FlatBuffers raw_data64 vector offset.")
-        length = _U64.unpack_from(table.Bytes, vector)[0]
-        if length > len(table.Bytes) - vector - 8:
-            raise ValueError("FlatBuffers raw_data64 vector extends beyond the file.")
-        return np.frombuffer(table.Bytes, dtype=np.uint8, count=length, offset=vector + 8)
-    if tensor.RawDataIsNone():
+    if not slot:
         raise ValueError(f"Tensor {tensor.Name()!r} is missing its embedded raw data.")
-    return tensor.RawDataAsNumpy()
+    field = table.Pos + slot
+    relative = _U64.unpack_from(table.Bytes, field)[0]
+    vector = field + relative
+    if relative < 8 or vector % 8 or vector + 8 > len(table.Bytes):
+        raise ValueError("Invalid FlatBuffers raw_data64 vector offset.")
+    length = _U64.unpack_from(table.Bytes, vector)[0]
+    if length > len(table.Bytes) - vector - 8:
+        raise ValueError("FlatBuffers raw_data64 vector extends beyond the file.")
+    return np.frombuffer(table.Bytes, dtype=np.uint8, count=length, offset=vector + 8)
 
 
 class _PayloadBuilder(flatbuffers.Builder):
@@ -408,8 +381,14 @@ def _write_model(model, file):
         return ir.TensorProtoTensor(proto)
 
     metadata = model.clone()
+    for function in metadata.functions.values():
+        if function.graph.initializers:
+            raise ValueError(f"Function {function.name!r} has initializers; use Constant nodes instead.")
     _transform_tensors(metadata, store)
-    root = _encode(builder, ir.serde.serialize_model(metadata))
+    proto = ir.serde.serialize_model(metadata)
+    if metadata.model_version is not None:
+        proto.model_version = metadata.model_version
+    root = _encode(builder, proto)
     builder.Finish(root, file_identifier=_IDENTIFIER)
     header = builder.Output()
     file.write(header)

@@ -386,36 +386,6 @@ inline const char *EnumNameDataType(DataType e) {
   return EnumNamesDataType()[index];
 }
 
-enum class TensorDataLocation : uint8_t {
-  DEFAULT = 0,
-  EXTERNAL = 1,
-  MIN = DEFAULT,
-  MAX = EXTERNAL
-};
-
-inline const TensorDataLocation (&EnumValuesTensorDataLocation())[2] {
-  static const TensorDataLocation values[] = {
-    TensorDataLocation::DEFAULT,
-    TensorDataLocation::EXTERNAL
-  };
-  return values;
-}
-
-inline const char * const *EnumNamesTensorDataLocation() {
-  static const char * const names[3] = {
-    "DEFAULT",
-    "EXTERNAL",
-    nullptr
-  };
-  return names;
-}
-
-inline const char *EnumNameTensorDataLocation(TensorDataLocation e) {
-  if (::flatbuffers::IsOutRange(e, TensorDataLocation::DEFAULT, TensorDataLocation::EXTERNAL)) return "";
-  const size_t index = static_cast<size_t>(e);
-  return EnumNamesTensorDataLocation()[index];
-}
-
 enum class OperatorStatus : uint8_t {
   EXPERIMENTAL = 0,
   STABLE = 1,
@@ -1746,12 +1716,9 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_DOC_STRING = 6,
     VT_DIMS = 8,
     VT_DATA_TYPE = 10,
-    VT_RAW_DATA = 12,
-    VT_STRING_DATA = 14,
-    VT_EXTERNAL_DATA = 16,
-    VT_DATA_LOCATION = 18,
-    VT_METADATA_PROPS = 20,
-    VT_RAW_DATA64 = 22
+    VT_STRING_DATA = 12,
+    VT_METADATA_PROPS = 14,
+    VT_RAW_DATA64 = 16
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -1777,29 +1744,11 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_data_type(onnx::DataType _data_type = static_cast<onnx::DataType>(0)) {
     return SetField<int32_t>(VT_DATA_TYPE, static_cast<int32_t>(_data_type), 0);
   }
-  const ::flatbuffers::Vector<uint8_t> *raw_data() const {
-    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_RAW_DATA);
-  }
-  ::flatbuffers::Vector<uint8_t> *mutable_raw_data() {
-    return GetPointer<::flatbuffers::Vector<uint8_t> *>(VT_RAW_DATA);
-  }
   const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *string_data() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_STRING_DATA);
   }
   ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *mutable_string_data() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_STRING_DATA);
-  }
-  const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *external_data() const {
-    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_EXTERNAL_DATA);
-  }
-  ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_external_data() {
-    return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_EXTERNAL_DATA);
-  }
-  onnx::TensorDataLocation data_location() const {
-    return static_cast<onnx::TensorDataLocation>(GetField<uint8_t>(VT_DATA_LOCATION, 0));
-  }
-  bool mutate_data_location(onnx::TensorDataLocation _data_location = static_cast<onnx::TensorDataLocation>(0)) {
-    return SetField<uint8_t>(VT_DATA_LOCATION, static_cast<uint8_t>(_data_location), 0);
   }
   const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
@@ -1822,15 +1771,9 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_DIMS) &&
            verifier.VerifyVector(dims()) &&
            VerifyField<int32_t>(verifier, VT_DATA_TYPE, 4) &&
-           VerifyOffset(verifier, VT_RAW_DATA) &&
-           verifier.VerifyVector(raw_data()) &&
            VerifyOffset(verifier, VT_STRING_DATA) &&
            verifier.VerifyVector(string_data()) &&
            verifier.VerifyVectorOfStrings(string_data()) &&
-           VerifyOffset(verifier, VT_EXTERNAL_DATA) &&
-           verifier.VerifyVector(external_data()) &&
-           verifier.VerifyVectorOfTables(external_data()) &&
-           VerifyField<uint8_t>(verifier, VT_DATA_LOCATION, 1) &&
            VerifyOffset(verifier, VT_METADATA_PROPS) &&
            verifier.VerifyVector(metadata_props()) &&
            verifier.VerifyVectorOfTables(metadata_props()) &&
@@ -1856,17 +1799,8 @@ struct TensorBuilder {
   void add_data_type(onnx::DataType data_type) {
     fbb_.AddElement<int32_t>(Tensor::VT_DATA_TYPE, static_cast<int32_t>(data_type), 0);
   }
-  void add_raw_data(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> raw_data) {
-    fbb_.AddOffset(Tensor::VT_RAW_DATA, raw_data);
-  }
   void add_string_data(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> string_data) {
     fbb_.AddOffset(Tensor::VT_STRING_DATA, string_data);
-  }
-  void add_external_data(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> external_data) {
-    fbb_.AddOffset(Tensor::VT_EXTERNAL_DATA, external_data);
-  }
-  void add_data_location(onnx::TensorDataLocation data_location) {
-    fbb_.AddElement<uint8_t>(Tensor::VT_DATA_LOCATION, static_cast<uint8_t>(data_location), 0);
   }
   void add_metadata_props(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props) {
     fbb_.AddOffset(Tensor::VT_METADATA_PROPS, metadata_props);
@@ -1891,23 +1825,17 @@ inline ::flatbuffers::Offset<Tensor> CreateTensor(
     ::flatbuffers::Offset<::flatbuffers::String> doc_string = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<int64_t>> dims = 0,
     onnx::DataType data_type = onnx::DataType::UNDEFINED,
-    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> raw_data = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> string_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> external_data = 0,
-    onnx::TensorDataLocation data_location = onnx::TensorDataLocation::DEFAULT,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0,
     ::flatbuffers::Offset64<::flatbuffers::Vector64<uint8_t>> raw_data64 = 0) {
   TensorBuilder builder_(_fbb);
   builder_.add_raw_data64(raw_data64);
   builder_.add_metadata_props(metadata_props);
-  builder_.add_external_data(external_data);
   builder_.add_string_data(string_data);
-  builder_.add_raw_data(raw_data);
   builder_.add_data_type(data_type);
   builder_.add_dims(dims);
   builder_.add_doc_string(doc_string);
   builder_.add_name(name);
-  builder_.add_data_location(data_location);
   return builder_.Finish();
 }
 
@@ -1922,19 +1850,14 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
     const char *doc_string = nullptr,
     const std::vector<int64_t> *dims = nullptr,
     onnx::DataType data_type = onnx::DataType::UNDEFINED,
-    const std::vector<uint8_t> *raw_data = nullptr,
     const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *string_data = nullptr,
-    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *external_data = nullptr,
-    onnx::TensorDataLocation data_location = onnx::TensorDataLocation::DEFAULT,
     const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr,
     const std::vector<uint8_t> *raw_data64 = nullptr) {
   auto raw_data64__ = raw_data64 ? _fbb.CreateVector64(*raw_data64) : 0;
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
   auto dims__ = dims ? _fbb.CreateVector<int64_t>(*dims) : 0;
-  auto raw_data__ = raw_data ? _fbb.CreateVector<uint8_t>(*raw_data) : 0;
   auto string_data__ = string_data ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*string_data) : 0;
-  auto external_data__ = external_data ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*external_data) : 0;
   auto metadata_props__ = metadata_props ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*metadata_props) : 0;
   return onnx::CreateTensor(
       _fbb,
@@ -1942,10 +1865,7 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
       doc_string__,
       dims__,
       data_type,
-      raw_data__,
       string_data__,
-      external_data__,
-      data_location,
       metadata_props__,
       raw_data64__);
 }
@@ -2572,71 +2492,27 @@ struct SequenceType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     return "onnx.SequenceType";
   }
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
-    VT_ELEM_TYPE_TYPE = 4,
-    VT_ELEM_TYPE = 6
+    VT_ELEM_TYPE = 4
   };
-  onnx::ValueType elem_type_type() const {
-    return static_cast<onnx::ValueType>(GetField<uint8_t>(VT_ELEM_TYPE_TYPE, 0));
+  const onnx::TypeInfo *elem_type() const {
+    return GetPointer<const onnx::TypeInfo *>(VT_ELEM_TYPE);
   }
-  const void *elem_type() const {
-    return GetPointer<const void *>(VT_ELEM_TYPE);
-  }
-  template<typename T> const T *elem_type_as() const;
-  const onnx::TensorType *elem_type_as_tensor_type() const {
-    return elem_type_type() == onnx::ValueType::tensor_type ? static_cast<const onnx::TensorType *>(elem_type()) : nullptr;
-  }
-  const onnx::SequenceType *elem_type_as_sequence_type() const {
-    return elem_type_type() == onnx::ValueType::sequence_type ? static_cast<const onnx::SequenceType *>(elem_type()) : nullptr;
-  }
-  const onnx::MapType *elem_type_as_map_type() const {
-    return elem_type_type() == onnx::ValueType::map_type ? static_cast<const onnx::MapType *>(elem_type()) : nullptr;
-  }
-  const onnx::OptionalType *elem_type_as_optional_type() const {
-    return elem_type_type() == onnx::ValueType::optional_type ? static_cast<const onnx::OptionalType *>(elem_type()) : nullptr;
-  }
-  const onnx::SparseTensorType *elem_type_as_sparse_tensor_type() const {
-    return elem_type_type() == onnx::ValueType::sparse_tensor_type ? static_cast<const onnx::SparseTensorType *>(elem_type()) : nullptr;
-  }
-  void *mutable_elem_type() {
-    return GetPointer<void *>(VT_ELEM_TYPE);
+  onnx::TypeInfo *mutable_elem_type() {
+    return GetPointer<onnx::TypeInfo *>(VT_ELEM_TYPE);
   }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
-           VerifyField<uint8_t>(verifier, VT_ELEM_TYPE_TYPE, 1) &&
            VerifyOffset(verifier, VT_ELEM_TYPE) &&
-           VerifyValueType(verifier, elem_type(), elem_type_type()) &&
+           verifier.VerifyTable(elem_type()) &&
            verifier.EndTable();
   }
 };
-
-template<> inline const onnx::TensorType *SequenceType::elem_type_as<onnx::TensorType>() const {
-  return elem_type_as_tensor_type();
-}
-
-template<> inline const onnx::SequenceType *SequenceType::elem_type_as<onnx::SequenceType>() const {
-  return elem_type_as_sequence_type();
-}
-
-template<> inline const onnx::MapType *SequenceType::elem_type_as<onnx::MapType>() const {
-  return elem_type_as_map_type();
-}
-
-template<> inline const onnx::OptionalType *SequenceType::elem_type_as<onnx::OptionalType>() const {
-  return elem_type_as_optional_type();
-}
-
-template<> inline const onnx::SparseTensorType *SequenceType::elem_type_as<onnx::SparseTensorType>() const {
-  return elem_type_as_sparse_tensor_type();
-}
 
 struct SequenceTypeBuilder {
   typedef SequenceType Table;
   ::flatbuffers::FlatBufferBuilder64 &fbb_;
   ::flatbuffers::uoffset_t start_;
-  void add_elem_type_type(onnx::ValueType elem_type_type) {
-    fbb_.AddElement<uint8_t>(SequenceType::VT_ELEM_TYPE_TYPE, static_cast<uint8_t>(elem_type_type), 0);
-  }
-  void add_elem_type(::flatbuffers::Offset<void> elem_type) {
+  void add_elem_type(::flatbuffers::Offset<onnx::TypeInfo> elem_type) {
     fbb_.AddOffset(SequenceType::VT_ELEM_TYPE, elem_type);
   }
   explicit SequenceTypeBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
@@ -2652,11 +2528,9 @@ struct SequenceTypeBuilder {
 
 inline ::flatbuffers::Offset<SequenceType> CreateSequenceType(
     ::flatbuffers::FlatBufferBuilder64 &_fbb,
-    onnx::ValueType elem_type_type = onnx::ValueType::NONE,
-    ::flatbuffers::Offset<void> elem_type = 0) {
+    ::flatbuffers::Offset<onnx::TypeInfo> elem_type = 0) {
   SequenceTypeBuilder builder_(_fbb);
   builder_.add_elem_type(elem_type);
-  builder_.add_elem_type_type(elem_type_type);
   return builder_.Finish();
 }
 
@@ -2676,8 +2550,7 @@ struct MapType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   }
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_KEY_TYPE = 4,
-    VT_VALUE_TYPE_TYPE = 6,
-    VT_VALUE_TYPE = 8
+    VT_VALUE_TYPE = 6
   };
   onnx::DataType key_type() const {
     return static_cast<onnx::DataType>(GetField<int32_t>(VT_KEY_TYPE, 0));
@@ -2685,60 +2558,20 @@ struct MapType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_key_type(onnx::DataType _key_type = static_cast<onnx::DataType>(0)) {
     return SetField<int32_t>(VT_KEY_TYPE, static_cast<int32_t>(_key_type), 0);
   }
-  onnx::ValueType value_type_type() const {
-    return static_cast<onnx::ValueType>(GetField<uint8_t>(VT_VALUE_TYPE_TYPE, 0));
+  const onnx::TypeInfo *value_type() const {
+    return GetPointer<const onnx::TypeInfo *>(VT_VALUE_TYPE);
   }
-  const void *value_type() const {
-    return GetPointer<const void *>(VT_VALUE_TYPE);
-  }
-  template<typename T> const T *value_type_as() const;
-  const onnx::TensorType *value_type_as_tensor_type() const {
-    return value_type_type() == onnx::ValueType::tensor_type ? static_cast<const onnx::TensorType *>(value_type()) : nullptr;
-  }
-  const onnx::SequenceType *value_type_as_sequence_type() const {
-    return value_type_type() == onnx::ValueType::sequence_type ? static_cast<const onnx::SequenceType *>(value_type()) : nullptr;
-  }
-  const onnx::MapType *value_type_as_map_type() const {
-    return value_type_type() == onnx::ValueType::map_type ? static_cast<const onnx::MapType *>(value_type()) : nullptr;
-  }
-  const onnx::OptionalType *value_type_as_optional_type() const {
-    return value_type_type() == onnx::ValueType::optional_type ? static_cast<const onnx::OptionalType *>(value_type()) : nullptr;
-  }
-  const onnx::SparseTensorType *value_type_as_sparse_tensor_type() const {
-    return value_type_type() == onnx::ValueType::sparse_tensor_type ? static_cast<const onnx::SparseTensorType *>(value_type()) : nullptr;
-  }
-  void *mutable_value_type() {
-    return GetPointer<void *>(VT_VALUE_TYPE);
+  onnx::TypeInfo *mutable_value_type() {
+    return GetPointer<onnx::TypeInfo *>(VT_VALUE_TYPE);
   }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int32_t>(verifier, VT_KEY_TYPE, 4) &&
-           VerifyField<uint8_t>(verifier, VT_VALUE_TYPE_TYPE, 1) &&
            VerifyOffset(verifier, VT_VALUE_TYPE) &&
-           VerifyValueType(verifier, value_type(), value_type_type()) &&
+           verifier.VerifyTable(value_type()) &&
            verifier.EndTable();
   }
 };
-
-template<> inline const onnx::TensorType *MapType::value_type_as<onnx::TensorType>() const {
-  return value_type_as_tensor_type();
-}
-
-template<> inline const onnx::SequenceType *MapType::value_type_as<onnx::SequenceType>() const {
-  return value_type_as_sequence_type();
-}
-
-template<> inline const onnx::MapType *MapType::value_type_as<onnx::MapType>() const {
-  return value_type_as_map_type();
-}
-
-template<> inline const onnx::OptionalType *MapType::value_type_as<onnx::OptionalType>() const {
-  return value_type_as_optional_type();
-}
-
-template<> inline const onnx::SparseTensorType *MapType::value_type_as<onnx::SparseTensorType>() const {
-  return value_type_as_sparse_tensor_type();
-}
 
 struct MapTypeBuilder {
   typedef MapType Table;
@@ -2747,10 +2580,7 @@ struct MapTypeBuilder {
   void add_key_type(onnx::DataType key_type) {
     fbb_.AddElement<int32_t>(MapType::VT_KEY_TYPE, static_cast<int32_t>(key_type), 0);
   }
-  void add_value_type_type(onnx::ValueType value_type_type) {
-    fbb_.AddElement<uint8_t>(MapType::VT_VALUE_TYPE_TYPE, static_cast<uint8_t>(value_type_type), 0);
-  }
-  void add_value_type(::flatbuffers::Offset<void> value_type) {
+  void add_value_type(::flatbuffers::Offset<onnx::TypeInfo> value_type) {
     fbb_.AddOffset(MapType::VT_VALUE_TYPE, value_type);
   }
   explicit MapTypeBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
@@ -2767,12 +2597,10 @@ struct MapTypeBuilder {
 inline ::flatbuffers::Offset<MapType> CreateMapType(
     ::flatbuffers::FlatBufferBuilder64 &_fbb,
     onnx::DataType key_type = onnx::DataType::UNDEFINED,
-    onnx::ValueType value_type_type = onnx::ValueType::NONE,
-    ::flatbuffers::Offset<void> value_type = 0) {
+    ::flatbuffers::Offset<onnx::TypeInfo> value_type = 0) {
   MapTypeBuilder builder_(_fbb);
   builder_.add_value_type(value_type);
   builder_.add_key_type(key_type);
-  builder_.add_value_type_type(value_type_type);
   return builder_.Finish();
 }
 
@@ -2791,71 +2619,27 @@ struct OptionalType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     return "onnx.OptionalType";
   }
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
-    VT_ELEM_TYPE_TYPE = 4,
-    VT_ELEM_TYPE = 6
+    VT_ELEM_TYPE = 4
   };
-  onnx::ValueType elem_type_type() const {
-    return static_cast<onnx::ValueType>(GetField<uint8_t>(VT_ELEM_TYPE_TYPE, 0));
+  const onnx::TypeInfo *elem_type() const {
+    return GetPointer<const onnx::TypeInfo *>(VT_ELEM_TYPE);
   }
-  const void *elem_type() const {
-    return GetPointer<const void *>(VT_ELEM_TYPE);
-  }
-  template<typename T> const T *elem_type_as() const;
-  const onnx::TensorType *elem_type_as_tensor_type() const {
-    return elem_type_type() == onnx::ValueType::tensor_type ? static_cast<const onnx::TensorType *>(elem_type()) : nullptr;
-  }
-  const onnx::SequenceType *elem_type_as_sequence_type() const {
-    return elem_type_type() == onnx::ValueType::sequence_type ? static_cast<const onnx::SequenceType *>(elem_type()) : nullptr;
-  }
-  const onnx::MapType *elem_type_as_map_type() const {
-    return elem_type_type() == onnx::ValueType::map_type ? static_cast<const onnx::MapType *>(elem_type()) : nullptr;
-  }
-  const onnx::OptionalType *elem_type_as_optional_type() const {
-    return elem_type_type() == onnx::ValueType::optional_type ? static_cast<const onnx::OptionalType *>(elem_type()) : nullptr;
-  }
-  const onnx::SparseTensorType *elem_type_as_sparse_tensor_type() const {
-    return elem_type_type() == onnx::ValueType::sparse_tensor_type ? static_cast<const onnx::SparseTensorType *>(elem_type()) : nullptr;
-  }
-  void *mutable_elem_type() {
-    return GetPointer<void *>(VT_ELEM_TYPE);
+  onnx::TypeInfo *mutable_elem_type() {
+    return GetPointer<onnx::TypeInfo *>(VT_ELEM_TYPE);
   }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
-           VerifyField<uint8_t>(verifier, VT_ELEM_TYPE_TYPE, 1) &&
            VerifyOffset(verifier, VT_ELEM_TYPE) &&
-           VerifyValueType(verifier, elem_type(), elem_type_type()) &&
+           verifier.VerifyTable(elem_type()) &&
            verifier.EndTable();
   }
 };
-
-template<> inline const onnx::TensorType *OptionalType::elem_type_as<onnx::TensorType>() const {
-  return elem_type_as_tensor_type();
-}
-
-template<> inline const onnx::SequenceType *OptionalType::elem_type_as<onnx::SequenceType>() const {
-  return elem_type_as_sequence_type();
-}
-
-template<> inline const onnx::MapType *OptionalType::elem_type_as<onnx::MapType>() const {
-  return elem_type_as_map_type();
-}
-
-template<> inline const onnx::OptionalType *OptionalType::elem_type_as<onnx::OptionalType>() const {
-  return elem_type_as_optional_type();
-}
-
-template<> inline const onnx::SparseTensorType *OptionalType::elem_type_as<onnx::SparseTensorType>() const {
-  return elem_type_as_sparse_tensor_type();
-}
 
 struct OptionalTypeBuilder {
   typedef OptionalType Table;
   ::flatbuffers::FlatBufferBuilder64 &fbb_;
   ::flatbuffers::uoffset_t start_;
-  void add_elem_type_type(onnx::ValueType elem_type_type) {
-    fbb_.AddElement<uint8_t>(OptionalType::VT_ELEM_TYPE_TYPE, static_cast<uint8_t>(elem_type_type), 0);
-  }
-  void add_elem_type(::flatbuffers::Offset<void> elem_type) {
+  void add_elem_type(::flatbuffers::Offset<onnx::TypeInfo> elem_type) {
     fbb_.AddOffset(OptionalType::VT_ELEM_TYPE, elem_type);
   }
   explicit OptionalTypeBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
@@ -2871,11 +2655,9 @@ struct OptionalTypeBuilder {
 
 inline ::flatbuffers::Offset<OptionalType> CreateOptionalType(
     ::flatbuffers::FlatBufferBuilder64 &_fbb,
-    onnx::ValueType elem_type_type = onnx::ValueType::NONE,
-    ::flatbuffers::Offset<void> elem_type = 0) {
+    ::flatbuffers::Offset<onnx::TypeInfo> elem_type = 0) {
   OptionalTypeBuilder builder_(_fbb);
   builder_.add_elem_type(elem_type);
-  builder_.add_elem_type_type(elem_type_type);
   return builder_.Finish();
 }
 
@@ -4288,24 +4070,6 @@ inline const ::flatbuffers::TypeTable *DataTypeTypeTable() {
   return &tt;
 }
 
-inline const ::flatbuffers::TypeTable *TensorDataLocationTypeTable() {
-  static const ::flatbuffers::TypeCode type_codes[] = {
-    { ::flatbuffers::ET_UCHAR, 0, 0 },
-    { ::flatbuffers::ET_UCHAR, 0, 0 }
-  };
-  static const ::flatbuffers::TypeFunction type_refs[] = {
-    onnx::TensorDataLocationTypeTable
-  };
-  static const char * const names[] = {
-    "DEFAULT",
-    "EXTERNAL"
-  };
-  static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_ENUM, 2, type_codes, type_refs, nullptr, nullptr, names
-  };
-  return &tt;
-}
-
 inline const ::flatbuffers::TypeTable *OperatorStatusTypeTable() {
   static const ::flatbuffers::TypeCode type_codes[] = {
     { ::flatbuffers::ET_UCHAR, 0, 0 },
@@ -4601,32 +4365,25 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     { ::flatbuffers::ET_STRING, 0, -1 },
     { ::flatbuffers::ET_LONG, 1, -1 },
     { ::flatbuffers::ET_INT, 0, 0 },
-    { ::flatbuffers::ET_UCHAR, 1, -1 },
     { ::flatbuffers::ET_STRING, 1, -1 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 1 },
-    { ::flatbuffers::ET_UCHAR, 0, 2 },
     { ::flatbuffers::ET_SEQUENCE, 1, 1 },
     { ::flatbuffers::ET_UCHAR, 1, -1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::DataTypeTypeTable,
-    onnx::StringStringEntryTypeTable,
-    onnx::TensorDataLocationTypeTable
+    onnx::StringStringEntryTypeTable
   };
   static const char * const names[] = {
     "name",
     "doc_string",
     "dims",
     "data_type",
-    "raw_data",
     "string_data",
-    "external_data",
-    "data_location",
     "metadata_props",
     "raw_data64"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 10, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 7, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -4761,18 +4518,16 @@ inline const ::flatbuffers::TypeTable *TensorTypeTypeTable() {
 
 inline const ::flatbuffers::TypeTable *SequenceTypeTypeTable() {
   static const ::flatbuffers::TypeCode type_codes[] = {
-    { ::flatbuffers::ET_UTYPE, 0, 0 },
     { ::flatbuffers::ET_SEQUENCE, 0, 0 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
-    onnx::ValueTypeTypeTable
+    onnx::TypeInfoTypeTable
   };
   static const char * const names[] = {
-    "elem_type_type",
     "elem_type"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 2, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 1, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -4780,38 +4535,34 @@ inline const ::flatbuffers::TypeTable *SequenceTypeTypeTable() {
 inline const ::flatbuffers::TypeTable *MapTypeTypeTable() {
   static const ::flatbuffers::TypeCode type_codes[] = {
     { ::flatbuffers::ET_INT, 0, 0 },
-    { ::flatbuffers::ET_UTYPE, 0, 1 },
     { ::flatbuffers::ET_SEQUENCE, 0, 1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::DataTypeTypeTable,
-    onnx::ValueTypeTypeTable
+    onnx::TypeInfoTypeTable
   };
   static const char * const names[] = {
     "key_type",
-    "value_type_type",
     "value_type"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 3, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 2, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
 
 inline const ::flatbuffers::TypeTable *OptionalTypeTypeTable() {
   static const ::flatbuffers::TypeCode type_codes[] = {
-    { ::flatbuffers::ET_UTYPE, 0, 0 },
     { ::flatbuffers::ET_SEQUENCE, 0, 0 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
-    onnx::ValueTypeTypeTable
+    onnx::TypeInfoTypeTable
   };
   static const char * const names[] = {
-    "elem_type_type",
     "elem_type"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 2, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 1, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -5048,7 +4799,7 @@ inline onnx::Model *GetMutableSizePrefixedModel(void *buf) {
 }
 
 inline const char *ModelIdentifier() {
-  return "OFBS";
+  return "OFB2";
 }
 
 inline bool ModelBufferHasIdentifier(const void *buf) {
