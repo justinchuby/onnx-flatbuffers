@@ -43,7 +43,7 @@ _SCALAR_SLOTS = {
     "ShardedDim": {"Axis": 0},
     "SimpleShardedDim": {"NumShards": 1},
     "SparseTensorType": {"ElemType": 0},
-    "Tensor": {"DataType": 3},
+    "Tensor": {"DataType": 3, "DataLocation": 8},
     "TensorType": {"ElemType": 0},
     "MapType": {"KeyType": 0},
 }
@@ -74,7 +74,7 @@ def _build_table(builder, table, fields):
     if raw64 is None:
         getattr(fbs, table + "Start")(builder)
     else:
-        builder.StartObject(_RAW64_SLOT + 1)
+        fbs.TensorStart(builder)
         # Reserve the native uoffset64 field, then fix it up after streaming the vector.
         builder.PrependUint64Slot(_RAW64_SLOT, 1, 0)
         builder.fixups.append((builder.Offset(), raw64))
@@ -123,7 +123,7 @@ def _encode(builder, proto):
             )
         skip.update(("dim_value", "dim_param"))
     elif table == "Tensor":
-        if proto.data_type != onnx.TensorProto.STRING:
+        if proto.external_data and proto.external_data[0].key == "_ofb_payload":
             fields["RawData64"] = int(proto.external_data[0].value)
             skip.update(("external_data", "data_location"))
     elif table == "Function":
@@ -160,7 +160,7 @@ def _encode(builder, proto):
     return _build_table(builder, table, fields)
 
 
-def _decode_type(table, name, proto, tensors):
+def _decode_type(table, name, proto, tensors, base_dir):
     tag = getattr(table, name + "Type")()
     if not tag:
         return
@@ -173,10 +173,10 @@ def _decode_type(table, name, proto, tensors):
         raise ValueError(f"Missing FlatBuffers ONNX type payload for {field}.")
     nested = getattr(fbs, _table(value.DESCRIPTOR))()
     nested.Init(union.Bytes, union.Pos)
-    _decode(nested, value, tensors)
+    _decode(nested, value, tensors, base_dir)
 
 
-def _decode(table, proto, tensors):
+def _decode(table, proto, tensors, base_dir):
     kind = type(table).__name__
     proto.SetInParent()
     if kind == "Model" and table.TrainingInfoLength():
@@ -184,7 +184,7 @@ def _decode(table, proto, tensors):
     if kind == "Graph" and table.SparseInitializerLength():
         raise ValueError("onnx-ir does not represent sparse initializers; convert them to dense tensors.")
     if kind == "TypeInfo":
-        _decode_type(table, "Value", proto, tensors)
+        _decode_type(table, "Value", proto, tensors, base_dir)
     elif kind in ("Dimension", "SimpleShardedDim"):
         value = table.Value() if kind == "Dimension" else table.Dim()
         if value is not None:
@@ -214,12 +214,12 @@ def _decode(table, proto, tensors):
                 if field.full_name == _ATTRIBUTE_PROTO and not item.Type():
                     proto.attribute.append(item.Name().decode("utf-8"))
                 elif field.type == Field.TYPE_MESSAGE:
-                    _decode(item, values.add(), tensors)
+                    _decode(item, values.add(), tensors, base_dir)
                 else:
                     values.append(item.decode("utf-8") if field.type == Field.TYPE_STRING else item)
         elif field.type == Field.TYPE_MESSAGE:
             if (item := read()) is not None:
-                _decode(item, getattr(proto, field.name), tensors)
+                _decode(item, getattr(proto, field.name), tensors, base_dir)
         else:
             slot = _SCALAR_SLOTS.get(kind, {}).get(name)
             if slot is not None and not table._tab.Offset(4 + 2 * slot):
@@ -228,7 +228,17 @@ def _decode(table, proto, tensors):
             if value is not None:
                 setattr(proto, field.name, value.decode("utf-8") if field.type == Field.TYPE_STRING else value)
 
-    if kind == "Tensor" and proto.data_type != onnx.TensorProto.STRING:
+    if kind != "Tensor":
+        return
+    if proto.data_location == onnx.TensorProto.EXTERNAL:
+        if table._tab.Offset(4 + 2 * _RAW64_SLOT) or proto.string_data:
+            raise ValueError(f"External tensor {proto.name!r} also contains embedded data.")
+        if not any(entry.key == "location" and entry.value for entry in proto.external_data):
+            raise ValueError(f"External tensor {proto.name!r} is missing its sidecar location.")
+        tensors.append(ir.serde.deserialize_tensor(proto, base_path=base_dir))
+    elif proto.external_data:
+        raise ValueError(f"Tensor {proto.name!r} has external data without EXTERNAL data location.")
+    elif proto.data_type != onnx.TensorProto.STRING:
         raw = tensor_data(table)
         dtype = ir.DataType(proto.data_type)
         dims = tuple(proto.dims)
@@ -247,9 +257,12 @@ def _decode(table, proto, tensors):
                 metadata_props={entry.key: entry.value for entry in proto.metadata_props},
             )
         )
-        # The protobuf bridge carries only a token; its external tensor is never read.
-        proto.data_location = onnx.TensorProto.EXTERNAL
-        proto.external_data.add(key="location", value=str(len(tensors) - 1))
+    else:
+        return
+    # Use a temporary reference for every out-of-protobuf tensor.
+    proto.ClearField("external_data")
+    proto.data_location = onnx.TensorProto.EXTERNAL
+    proto.external_data.add(key="location", value=str(len(tensors) - 1))
 
 
 def _transform_tensors(model, transform):
@@ -291,10 +304,10 @@ def serialize(model: ir.Model) -> bytes:
     return stream.getvalue()
 
 
-def _materialize(table: fbs.Model) -> ir.Model:
+def _materialize(table: fbs.Model, base_dir: str | Path) -> ir.Model:
     proto = onnx.ModelProto()
     tensors = []
-    _decode(table, proto, tensors)
+    _decode(table, proto, tensors, base_dir)
     model = ir.serde.deserialize_model(proto)
     # Upstream serde applies function value_info to node outputs, but not to inputs.
     for function_proto in proto.functions:
@@ -309,9 +322,9 @@ def _materialize(table: fbs.Model) -> ir.Model:
     return model
 
 
-def deserialize(buffer: bytes | mmap.mmap | memoryview) -> ir.Model:
+def deserialize(buffer: bytes | mmap.mmap | memoryview, *, base_dir: str | Path = "") -> ir.Model:
     """Materialize the IR graph, retaining views of embedded fixed-width numeric tensors."""
-    return _materialize(_root(buffer))
+    return _materialize(_root(buffer), base_dir)
 
 
 def _root(buffer):
@@ -361,7 +374,7 @@ def _write_model(model, file):
 
     def store(tensor):
         if isinstance(tensor, ir.ExternalTensor):
-            raise ValueError(f"Tensor {tensor.name!r} is external; embed it in the IR model before saving.")
+            return ir.TensorProtoTensor(ir.serde.serialize_tensor(tensor))
         if tensor.dtype == ir.DataType.STRING:
             return tensor
         if isinstance(tensor, ir.TensorProtoTensor) and tensor.raw.HasField("segment"):
@@ -374,7 +387,7 @@ def _write_model(model, file):
         if tensor.doc_string is not None:
             proto.doc_string = tensor.doc_string
         # The protobuf bridge carries only a token, never a tensor payload.
-        proto.external_data.add(key="location", value=str(len(payloads)))
+        proto.external_data.add(key="_ofb_payload", value=str(len(payloads)))
         payloads.append(tensor)
         for key, value in tensor.metadata_props.items():
             proto.metadata_props.add(key=key, value=value)
@@ -435,4 +448,4 @@ def open_model(path: str | Path) -> fbs.Model:
 
 def load(path: str | Path) -> ir.Model:
     """Load an IR model whose fixed-width numeric tensors retain the read-only mapping."""
-    return _materialize(open_model(path))
+    return _materialize(open_model(path), Path(path).absolute().parent)

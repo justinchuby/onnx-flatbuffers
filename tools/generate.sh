@@ -9,7 +9,8 @@ if grep -q '(vector64)' "$schema"; then
     temporary=$(mktemp -d)
     trap 'rm -f "$metadata_schema"; rmdir "$temporary"' EXIT
     metadata_schema="$temporary/$(basename "$schema")"
-    sed '/raw_data64:\[ubyte\] (vector64);/d' "$schema" > "$metadata_schema"
+    sed 's/raw_data64:\[ubyte\] (vector64);/raw_data64_placeholder:ulong (deprecated);/' \
+        "$schema" > "$metadata_schema"
 fi
 flatc -o onnx-flatbuffers/python/ "$metadata_schema" --gen-mutable --python --gen-onefile --python-typing
 flatc -o onnx-flatbuffers/cpp "$schema" --gen-mutable --cpp --cpp-std c++17 --no-prefix --scoped-enums --natural-utf8 --gen-compare --gen-name-strings --reflect-types --reflect-names

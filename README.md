@@ -52,7 +52,10 @@ For large buffers, C++ callers using the generated verifier must set
 
 String tensors and packed sub-byte tensors materialize on the IR path (packed
 bytes can still be accessed without copying through `open_model`). External
-weights must be embedded in the IR model before saving. Training graphs,
+tensor locations, offsets, and lengths are preserved without embedding or
+copying sidecar files. `load` resolves relative sidecar locations against the
+model file's directory; pass `base_dir` to `deserialize` for in-memory data.
+Keep the same relative sidecar layout when moving models. Training graphs,
 sparse initializers and sparse tensor attributes are outside the `onnx-ir`
 round trip. Map and opaque types are not supported by `onnx-ir` serde.
 The round trip targets ONNX model semantics, not Python-only IR state such as

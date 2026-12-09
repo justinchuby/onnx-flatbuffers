@@ -83,6 +83,11 @@ enum OperatorStatus : uint8 {
   STABLE = 1,
 }
 
+enum TensorDataLocation : uint8 {
+  DEFAULT = 0,
+  EXTERNAL = 1,
+}
+
 table Attribute {
   name:string;
   ref_attr_name:string;
@@ -174,6 +179,8 @@ table Tensor {
 
   metadata_props:[StringStringEntry];
   raw_data64:[ubyte] (vector64);
+  external_data:[StringStringEntry];
+  data_location:TensorDataLocation;
 }
 
 table TensorSegment {

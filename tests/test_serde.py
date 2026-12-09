@@ -151,7 +151,7 @@ def test_function_input_value_info_and_zero_model_version():
     assert loaded.functions[("test", "Identity", "")].graph.node(0).inputs[0] is result
 
 
-def test_reject_non_model_and_external_weights(tmp_path):
+def test_reject_non_model(tmp_path):
     path = tmp_path / "invalid.onnx2"
     path.write_bytes(b"")
     with pytest.raises(ValueError, match="empty"):
@@ -161,13 +161,38 @@ def test_reject_non_model_and_external_weights(tmp_path):
     with pytest.raises(ValueError, match="OFB2"):
         fb.deserialize(b"\x08\x00\x00\x00OFBS" + b"\x00" * 8)
 
-    model, _ = _model()
+def test_external_tensor_round_trip(tmp_path):
+    model, weight = _model()
     value = model.graph.initializers["weight"]
-    value.const_value = ir.ExternalTensor(
-        "weights.bin", None, None, name=value.name, dtype=value.dtype, shape=value.shape
+    sidecar = tmp_path / "weights.bin"
+    attributes = model.functions[("test", "ConstantFunction", "")].attributes
+    attributes["default"] = ir.AttrTensor(
+        "default", ir.ExternalTensor("weights.bin", 32, 8, ir.DataType.INT64, shape=ir.Shape([]), name="default")
     )
-    with pytest.raises(ValueError, match="embed"):
-        fb.serialize(model)
+    value.const_value = ir.ExternalTensor(
+        "weights.bin", 8, 24, name=value.name, dtype=value.dtype, shape=value.shape,
+        doc_string="external weights", metadata_props={"origin": "sidecar"},
+    )
+    path = tmp_path / "model.onnx2"
+    fb.save(model, path)
+    # Saving and loading references does not require the sidecar to exist yet.
+    loaded = fb.load(path)
+    table = fb.open_model(path).Graph().Initializer(0)
+    assert table.DataLocation() == TensorProto.EXTERNAL
+    assert table.ExternalDataLength() == 3
+    with pytest.raises(ValueError, match="embedded"):
+        fb.tensor_data(table)
+    sidecar.write_bytes(b"padding!" + weight.tobytes() + struct.pack("<q", 42))
+    for result in (loaded, fb.deserialize(fb.serialize(model), base_dir=tmp_path)):
+        tensor = result.graph.initializers["weight"].const_value
+        assert isinstance(tensor, ir.ExternalTensor)
+        assert (tensor.location, tensor.offset, tensor.length) == ("weights.bin", 8, 24)
+        assert tensor.doc_string == "external weights"
+        assert tensor.metadata_props == {"origin": "sidecar"}
+        np.testing.assert_array_equal(tensor.numpy(), weight)
+        default = result.functions[("test", "ConstantFunction", "")].attributes["default"].value
+        assert isinstance(default, ir.ExternalTensor)
+        assert default.numpy() == 42
 
 
 @st.composite

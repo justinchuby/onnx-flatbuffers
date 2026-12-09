@@ -547,6 +547,91 @@ impl<'a> flatbuffers::Verifiable for OperatorStatus {
 
 impl flatbuffers::SimpleToVerifyInSlice for OperatorStatus {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_TENSOR_DATA_LOCATION: u8 = 0;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_TENSOR_DATA_LOCATION: u8 = 1;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_TENSOR_DATA_LOCATION: [TensorDataLocation; 2] = [
+  TensorDataLocation::DEFAULT,
+  TensorDataLocation::EXTERNAL,
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct TensorDataLocation(pub u8);
+#[allow(non_upper_case_globals)]
+impl TensorDataLocation {
+  pub const DEFAULT: Self = Self(0);
+  pub const EXTERNAL: Self = Self(1);
+
+  pub const ENUM_MIN: u8 = 0;
+  pub const ENUM_MAX: u8 = 1;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::DEFAULT,
+    Self::EXTERNAL,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::DEFAULT => Some("DEFAULT"),
+      Self::EXTERNAL => Some("EXTERNAL"),
+      _ => None,
+    }
+  }
+}
+impl core::fmt::Debug for TensorDataLocation {
+  fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> flatbuffers::Follow<'a> for TensorDataLocation {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = flatbuffers::read_scalar_at::<u8>(buf, loc);
+    Self(b)
+  }
+}
+
+impl flatbuffers::Push for TensorDataLocation {
+    type Output = TensorDataLocation;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        flatbuffers::emplace_scalar::<u8>(dst, self.0);
+    }
+}
+
+impl flatbuffers::EndianScalar for TensorDataLocation {
+  type Scalar = u8;
+  #[inline]
+  fn to_little_endian(self) -> u8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: u8) -> Self {
+    let b = u8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> flatbuffers::Verifiable for TensorDataLocation {
+  #[inline]
+  fn run_verifier(
+    v: &mut flatbuffers::Verifier, pos: usize
+  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
+    use self::flatbuffers::Verifiable;
+    u8::run_verifier(v, pos)
+  }
+}
+
+impl flatbuffers::SimpleToVerifyInSlice for TensorDataLocation {}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_DIMENSION_VALUE_TYPE: i8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MAX_DIMENSION_VALUE_TYPE: i8 = 2;
@@ -2274,6 +2359,8 @@ impl<'a> Tensor<'a> {
   pub const VT_DATA_TYPE: flatbuffers::VOffsetT = 10;
   pub const VT_STRING_DATA: flatbuffers::VOffsetT = 12;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 14;
+  pub const VT_EXTERNAL_DATA: flatbuffers::VOffsetT = 18;
+  pub const VT_DATA_LOCATION: flatbuffers::VOffsetT = 20;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2285,12 +2372,14 @@ impl<'a> Tensor<'a> {
     args: &'args TensorArgs<'args>
   ) -> flatbuffers::WIPOffset<Tensor<'bldr>> {
     let mut builder = TensorBuilder::new(_fbb);
+    if let Some(x) = args.external_data { builder.add_external_data(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.string_data { builder.add_string_data(x); }
     builder.add_data_type(args.data_type);
     if let Some(x) = args.dims { builder.add_dims(x); }
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
     if let Some(x) = args.name { builder.add_name(x); }
+    builder.add_data_location(args.data_location);
     builder.finish()
   }
 
@@ -2337,6 +2426,20 @@ impl<'a> Tensor<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(Tensor::VT_METADATA_PROPS, None)}
   }
+  #[inline]
+  pub fn external_data(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(Tensor::VT_EXTERNAL_DATA, None)}
+  }
+  #[inline]
+  pub fn data_location(&self) -> TensorDataLocation {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, Some(TensorDataLocation::DEFAULT)).unwrap()}
+  }
 }
 
 impl flatbuffers::Verifiable for Tensor<'_> {
@@ -2352,6 +2455,8 @@ impl flatbuffers::Verifiable for Tensor<'_> {
      .visit_field::<DataType>("data_type", Self::VT_DATA_TYPE, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<&'_ str>>>>("string_data", Self::VT_STRING_DATA, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("external_data", Self::VT_EXTERNAL_DATA, false)?
+     .visit_field::<TensorDataLocation>("data_location", Self::VT_DATA_LOCATION, false)?
      .finish();
     Ok(())
   }
@@ -2363,6 +2468,8 @@ pub struct TensorArgs<'a> {
     pub data_type: DataType,
     pub string_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
+    pub external_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
+    pub data_location: TensorDataLocation,
 }
 impl<'a> Default for TensorArgs<'a> {
   #[inline]
@@ -2374,6 +2481,8 @@ impl<'a> Default for TensorArgs<'a> {
       data_type: DataType::UNDEFINED,
       string_data: None,
       metadata_props: None,
+      external_data: None,
+      data_location: TensorDataLocation::DEFAULT,
     }
   }
 }
@@ -2408,6 +2517,14 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TensorBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_METADATA_PROPS, metadata_props);
   }
   #[inline]
+  pub fn add_external_data(&mut self, external_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<StringStringEntry<'b >>>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_EXTERNAL_DATA, external_data);
+  }
+  #[inline]
+  pub fn add_data_location(&mut self, data_location: TensorDataLocation) {
+    self.fbb_.push_slot::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, data_location, TensorDataLocation::DEFAULT);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> TensorBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     TensorBuilder {
@@ -2431,6 +2548,8 @@ impl core::fmt::Debug for Tensor<'_> {
       ds.field("data_type", &self.data_type());
       ds.field("string_data", &self.string_data());
       ds.field("metadata_props", &self.metadata_props());
+      ds.field("external_data", &self.external_data());
+      ds.field("data_location", &self.data_location());
       ds.finish()
   }
 }

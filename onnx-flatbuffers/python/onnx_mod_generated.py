@@ -77,6 +77,11 @@ class OperatorStatus(object):
     STABLE = 1
 
 
+class TensorDataLocation(object):
+    DEFAULT = 0
+    EXTERNAL = 1
+
+
 class DimensionValueType(object):
     UNKNOWN = 0
     VALUE = 1
@@ -1291,8 +1296,39 @@ class Tensor(object):
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(14))
         return o == 0
 
+    # Tensor
+    def ExternalData(self, j: int) -> Optional[StringStringEntry]:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
+        if o != 0:
+            x = self._tab.Vector(o)
+            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
+            x = self._tab.Indirect(x)
+            obj = StringStringEntry()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
+    # Tensor
+    def ExternalDataLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Tensor
+    def ExternalDataIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
+        return o == 0
+
+    # Tensor
+    def DataLocation(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(20))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
 def TensorStart(builder: flatbuffers.Builder):
-    builder.StartObject(6)
+    builder.StartObject(9)
 
 def TensorAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -1320,6 +1356,15 @@ def TensorAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 
 def TensorStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def TensorAddExternalData(builder: flatbuffers.Builder, externalData: int):
+    builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(externalData), 0)
+
+def TensorStartExternalDataVector(builder, numElems: int) -> int:
+    return builder.StartVector(4, numElems, 4)
+
+def TensorAddDataLocation(builder: flatbuffers.Builder, dataLocation: int):
+    builder.PrependUint8Slot(8, dataLocation, 0)
 
 def TensorEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
