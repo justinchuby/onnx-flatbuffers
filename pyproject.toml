@@ -16,12 +16,15 @@ license-files = ["LICEN[CS]E*"]
 classifiers = [
   "Development Status :: 3 - Alpha",
 ]
-dependencies = []
+dependencies = ["flatbuffers>=25.2.10", "numpy", "onnx-ir>=1.1,<2"]
+
+[project.optional-dependencies]
+test = ["pytest", "hypothesis", "grpcio-tools>=1.73", "onnx>=1.22"]
 
 [project.urls]
-Homepage = "https://onnx.ai/ir-py"
-Issues = "https://github.com/onnx/ir-py/issues"
-Repository = "https://github.com/onnx/ir-py"
+Homepage = "https://github.com/justinchuby/onnx-flatbuffers"
+Issues = "https://github.com/justinchuby/onnx-flatbuffers/issues"
+Repository = "https://github.com/justinchuby/onnx-flatbuffers"
 
 [tool.pytest.ini_options]
 addopts = "--tb=short --color=yes"
