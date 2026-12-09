@@ -182,6 +182,7 @@ table Tensor {
   data_location:TensorDataLocation;
 
   metadata_props:[StringStringEntry];
+  raw_data64:[ubyte] (vector64);
 }
 
 table TensorSegment {

@@ -18,6 +18,9 @@ classifiers = [
 ]
 dependencies = ["flatbuffers>=25.2.10", "numpy", "onnx>=1.16", "onnx-ir>=1.1,<2", "protobuf>=6.31"]
 
+[project.optional-dependencies]
+test = ["pytest", "hypothesis"]
+
 [project.urls]
 Homepage = "https://onnx.ai/ir-py"
 Issues = "https://github.com/onnx/ir-py/issues"

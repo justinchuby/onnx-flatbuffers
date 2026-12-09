@@ -1,11 +1,15 @@
 import gc
+import io
 import mmap
+import os
+import struct
 import weakref
 
 import numpy as np
 import onnx_ir as ir
 import pytest
-from onnx import TensorProto, ValueInfoProto, helper, numpy_helper
+from hypothesis import given, settings, strategies as st
+from onnx import TensorProto, ValueInfoProto, checker, helper, numpy_helper
 
 import onnx_flatbuffers as fb
 
@@ -51,7 +55,7 @@ def test_mapped_graph_and_tensor_views(tmp_path):
     fb.save(model, path)
 
     table = fb.open_model(path)
-    raw = table.Graph().Initializer(0).RawDataAsNumpy()
+    raw = fb.tensor_data(table.Graph().Initializer(0))
     mapping = _mapping(raw)
     assert isinstance(mapping, mmap.mmap)
     assert not raw.flags.writeable
@@ -136,3 +140,100 @@ def test_reject_non_model_and_external_weights(tmp_path):
     )
     with pytest.raises(ValueError, match="embed"):
         fb.serialize(model)
+
+
+@st.composite
+def valid_models(draw):
+    shape = draw(st.lists(st.integers(0, 4), max_size=3))
+    dtype = draw(st.sampled_from([np.float32, np.float64, np.int8, np.int64, np.bool_]))
+    count = int(np.prod(shape))
+    items = draw(st.lists(st.integers(-128, 127), min_size=count, max_size=count))
+    data = np.asarray(items, dtype=dtype).reshape(shape)
+    weight = numpy_helper.from_array(data, "weight")
+    if draw(st.booleans()) and dtype != np.bool_:
+        weight = helper.make_tensor("weight", weight.data_type, shape, data.ravel())
+    output = helper.make_tensor_value_info("out", weight.data_type, shape)
+    origin = draw(st.text(max_size=20))
+    if draw(st.booleans()):
+        nodes = [helper.make_node("Identity", ["weight"], ["out"], doc_string=origin)]
+        initializers = [weight]
+    else:
+        nodes = [helper.make_node("Constant", [], ["out"], value=weight, doc_string=origin)]
+        initializers = []
+    for index in range(draw(st.integers(0, 5))):
+        previous = output.name
+        output = helper.make_tensor_value_info(f"out{index}", weight.data_type, shape)
+        nodes.append(helper.make_node("Identity", [previous], [output.name]))
+    proto = helper.make_model(
+        helper.make_graph(nodes, "graph", [], [output], initializers),
+        opset_imports=[helper.make_opsetid("", 23)],
+    )
+    proto.metadata_props.add(key="origin", value=origin)
+    return proto, data, bool(initializers)
+
+
+@settings(max_examples=100, deadline=None)
+@given(valid_models())
+def test_property_valid_model_round_trip(example):
+    from onnx_flatbuffers.serde import _write_model
+
+    proto, expected, initializer = example
+    checker.check_model(proto)
+    model = ir.serde.deserialize_model(proto)
+    stream = io.BytesIO()
+    _write_model(model, stream)
+    for encoded in (fb.serialize(model), stream.getvalue()):
+        loaded = fb.deserialize(encoded)
+        rebuilt = ir.serde.serialize_model(loaded)
+        checker.check_model(rebuilt)
+        original = ir.serde.serialize_model(model)
+        tensor = (
+            loaded.graph.initializers["weight"].const_value if initializer
+            else loaded.graph.node(0).attributes["value"].value
+        )
+        np.testing.assert_array_equal(tensor.numpy(), expected)
+        # Normalize only the representational difference between typed and raw tensor data.
+        for candidate in (original, rebuilt):
+            t = candidate.graph.initializer[0] if initializer else candidate.graph.node[0].attribute[0].t
+            for field in ("raw_data", "float_data", "double_data", "int32_data", "int64_data"):
+                t.ClearField(field)
+        assert rebuilt == original
+
+
+@pytest.mark.skipif(not os.environ.get("ONNX_FB_LARGE_TEST"), reason="opt-in 2 GiB integration test")
+def test_native_vector64_beyond_two_gib(tmp_path):
+    size = (1 << 31) + 32
+    head = np.zeros(size, dtype=np.uint8)
+    head[0], head[-1] = 13, 19
+    values = [
+        ir.Value(name="head", const_value=ir.Tensor(head, name="head")),
+        ir.Value(name="tail", const_value=ir.Tensor(np.array([23, 29], dtype=np.uint8), name="tail")),
+    ]
+    model = ir.Model(ir.Graph([], values, nodes=[], initializers=values, opset_imports={"": 23}), ir_version=10)
+    path = tmp_path / "large.onnx2"
+    try:
+        fb.save(model, path)
+        assert path.stat().st_size > 1 << 31
+        table = fb.open_model(path)
+        loaded = fb.load(path)
+        positions = []
+        for index, value in enumerate(values):
+            tensor = table.Graph().Initializer(index)
+            array = fb.tensor_data(tensor)
+            mapping = _mapping(array)
+            field = tensor._tab.Pos + tensor._tab.Offset(22)
+            relative = struct.unpack_from("<Q", mapping, field)[0]
+            vector = field + relative
+            positions.append((relative, struct.unpack_from("<Q", mapping, vector)[0]))
+            mapped = loaded.graph.initializers[value.name].const_value.numpy()
+            assert isinstance(_mapping(mapped), mmap.mmap)
+            assert not mapped.flags.writeable
+            assert mapped.size == array.size == value.const_value.numpy().size
+            assert mapped[0] == array[0] == value.const_value.numpy()[0]
+            assert mapped[-1] == array[-1] == value.const_value.numpy()[-1]
+        assert positions[0][1] == size
+        assert positions[1][0] > 1 << 31
+        del tensor, array, mapping, table, mapped, loaded
+    finally:
+        gc.collect()
+        path.unlink(missing_ok=True)
