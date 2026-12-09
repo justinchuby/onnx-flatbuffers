@@ -21,10 +21,10 @@ pub mod onnx {
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_VERSION: i32 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_VERSION: i32 = 12;
+pub const ENUM_MAX_VERSION: i32 = 14;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_VERSION: [Version; 13] = [
+pub const ENUM_VALUES_VERSION: [Version; 15] = [
   Version::_START_VERSION,
   Version::IR_VERSION_2017_10_10,
   Version::IR_VERSION_2017_10_30,
@@ -37,6 +37,8 @@ pub const ENUM_VALUES_VERSION: [Version; 13] = [
   Version::IR_VERSION_2023_5_5,
   Version::IR_VERSION_2024_3_25,
   Version::IR_VERSION_2025_05_12,
+  Version::IR_VERSION_2025_08_26,
+  Version::IR_VERSION_2025_11_06,
   Version::IR_VERSION,
 ];
 
@@ -57,10 +59,12 @@ impl Version {
   pub const IR_VERSION_2023_5_5: Self = Self(9);
   pub const IR_VERSION_2024_3_25: Self = Self(10);
   pub const IR_VERSION_2025_05_12: Self = Self(11);
-  pub const IR_VERSION: Self = Self(12);
+  pub const IR_VERSION_2025_08_26: Self = Self(12);
+  pub const IR_VERSION_2025_11_06: Self = Self(13);
+  pub const IR_VERSION: Self = Self(14);
 
   pub const ENUM_MIN: i32 = 0;
-  pub const ENUM_MAX: i32 = 12;
+  pub const ENUM_MAX: i32 = 14;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::_START_VERSION,
     Self::IR_VERSION_2017_10_10,
@@ -74,6 +78,8 @@ impl Version {
     Self::IR_VERSION_2023_5_5,
     Self::IR_VERSION_2024_3_25,
     Self::IR_VERSION_2025_05_12,
+    Self::IR_VERSION_2025_08_26,
+    Self::IR_VERSION_2025_11_06,
     Self::IR_VERSION,
   ];
   /// Returns the variant's name or "" if unknown.
@@ -91,6 +97,8 @@ impl Version {
       Self::IR_VERSION_2023_5_5 => Some("IR_VERSION_2023_5_5"),
       Self::IR_VERSION_2024_3_25 => Some("IR_VERSION_2024_3_25"),
       Self::IR_VERSION_2025_05_12 => Some("IR_VERSION_2025_05_12"),
+      Self::IR_VERSION_2025_08_26 => Some("IR_VERSION_2025_08_26"),
+      Self::IR_VERSION_2025_11_06 => Some("IR_VERSION_2025_11_06"),
       Self::IR_VERSION => Some("IR_VERSION"),
       _ => None,
     }
@@ -287,10 +295,10 @@ impl flatbuffers::SimpleToVerifyInSlice for AttributeType {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_DATA_TYPE: i32 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_DATA_TYPE: i32 = 24;
+pub const ENUM_MAX_DATA_TYPE: i32 = 28;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_DATA_TYPE: [DataType; 25] = [
+pub const ENUM_VALUES_DATA_TYPE: [DataType; 29] = [
   DataType::UNDEFINED,
   DataType::FLOAT,
   DataType::UINT8,
@@ -316,6 +324,10 @@ pub const ENUM_VALUES_DATA_TYPE: [DataType; 25] = [
   DataType::INT4,
   DataType::FLOAT4E2M1,
   DataType::FLOAT8E8M0,
+  DataType::UINT2,
+  DataType::INT2,
+  DataType::FLOAT6E2M3,
+  DataType::FLOAT6E3M2,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -348,9 +360,13 @@ impl DataType {
   pub const INT4: Self = Self(22);
   pub const FLOAT4E2M1: Self = Self(23);
   pub const FLOAT8E8M0: Self = Self(24);
+  pub const UINT2: Self = Self(25);
+  pub const INT2: Self = Self(26);
+  pub const FLOAT6E2M3: Self = Self(27);
+  pub const FLOAT6E3M2: Self = Self(28);
 
   pub const ENUM_MIN: i32 = 0;
-  pub const ENUM_MAX: i32 = 24;
+  pub const ENUM_MAX: i32 = 28;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::UNDEFINED,
     Self::FLOAT,
@@ -377,6 +393,10 @@ impl DataType {
     Self::INT4,
     Self::FLOAT4E2M1,
     Self::FLOAT8E8M0,
+    Self::UINT2,
+    Self::INT2,
+    Self::FLOAT6E2M3,
+    Self::FLOAT6E3M2,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -406,6 +426,10 @@ impl DataType {
       Self::INT4 => Some("INT4"),
       Self::FLOAT4E2M1 => Some("FLOAT4E2M1"),
       Self::FLOAT8E8M0 => Some("FLOAT8E8M0"),
+      Self::UINT2 => Some("UINT2"),
+      Self::INT2 => Some("INT2"),
+      Self::FLOAT6E2M3 => Some("FLOAT6E2M3"),
+      Self::FLOAT6E3M2 => Some("FLOAT6E3M2"),
       _ => None,
     }
   }
@@ -723,16 +747,17 @@ impl flatbuffers::SimpleToVerifyInSlice for DimensionValueType {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_VALUE_TYPE: u8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_VALUE_TYPE: u8 = 5;
+pub const ENUM_MAX_VALUE_TYPE: u8 = 6;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_VALUE_TYPE: [ValueType; 6] = [
+pub const ENUM_VALUES_VALUE_TYPE: [ValueType; 7] = [
   ValueType::NONE,
   ValueType::tensor_type,
   ValueType::sequence_type,
   ValueType::map_type,
   ValueType::optional_type,
   ValueType::sparse_tensor_type,
+  ValueType::opaque_type,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -746,9 +771,10 @@ impl ValueType {
   pub const map_type: Self = Self(3);
   pub const optional_type: Self = Self(4);
   pub const sparse_tensor_type: Self = Self(5);
+  pub const opaque_type: Self = Self(6);
 
   pub const ENUM_MIN: u8 = 0;
-  pub const ENUM_MAX: u8 = 5;
+  pub const ENUM_MAX: u8 = 6;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::NONE,
     Self::tensor_type,
@@ -756,6 +782,7 @@ impl ValueType {
     Self::map_type,
     Self::optional_type,
     Self::sparse_tensor_type,
+    Self::opaque_type,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -766,6 +793,7 @@ impl ValueType {
       Self::map_type => Some("map_type"),
       Self::optional_type => Some("optional_type"),
       Self::sparse_tensor_type => Some("sparse_tensor_type"),
+      Self::opaque_type => Some("opaque_type"),
       _ => None,
     }
   }
@@ -2361,6 +2389,12 @@ impl<'a> Tensor<'a> {
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 14;
   pub const VT_EXTERNAL_DATA: flatbuffers::VOffsetT = 18;
   pub const VT_DATA_LOCATION: flatbuffers::VOffsetT = 20;
+  pub const VT_SEGMENT: flatbuffers::VOffsetT = 22;
+  pub const VT_FLOAT_DATA: flatbuffers::VOffsetT = 24;
+  pub const VT_INT32_DATA: flatbuffers::VOffsetT = 26;
+  pub const VT_INT64_DATA: flatbuffers::VOffsetT = 28;
+  pub const VT_DOUBLE_DATA: flatbuffers::VOffsetT = 30;
+  pub const VT_UINT64_DATA: flatbuffers::VOffsetT = 32;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2372,6 +2406,12 @@ impl<'a> Tensor<'a> {
     args: &'args TensorArgs<'args>
   ) -> flatbuffers::WIPOffset<Tensor<'bldr>> {
     let mut builder = TensorBuilder::new(_fbb);
+    if let Some(x) = args.uint64_data { builder.add_uint64_data(x); }
+    if let Some(x) = args.double_data { builder.add_double_data(x); }
+    if let Some(x) = args.int64_data { builder.add_int64_data(x); }
+    if let Some(x) = args.int32_data { builder.add_int32_data(x); }
+    if let Some(x) = args.float_data { builder.add_float_data(x); }
+    if let Some(x) = args.segment { builder.add_segment(x); }
     if let Some(x) = args.external_data { builder.add_external_data(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.string_data { builder.add_string_data(x); }
@@ -2440,6 +2480,48 @@ impl<'a> Tensor<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, Some(TensorDataLocation::DEFAULT)).unwrap()}
   }
+  #[inline]
+  pub fn segment(&self) -> Option<TensorSegment<'a>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<TensorSegment>>(Tensor::VT_SEGMENT, None)}
+  }
+  #[inline]
+  pub fn float_data(&self) -> Option<flatbuffers::Vector<'a, f32>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, f32>>>(Tensor::VT_FLOAT_DATA, None)}
+  }
+  #[inline]
+  pub fn int32_data(&self) -> Option<flatbuffers::Vector<'a, i32>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, i32>>>(Tensor::VT_INT32_DATA, None)}
+  }
+  #[inline]
+  pub fn int64_data(&self) -> Option<flatbuffers::Vector<'a, i64>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, i64>>>(Tensor::VT_INT64_DATA, None)}
+  }
+  #[inline]
+  pub fn double_data(&self) -> Option<flatbuffers::Vector<'a, f64>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, f64>>>(Tensor::VT_DOUBLE_DATA, None)}
+  }
+  #[inline]
+  pub fn uint64_data(&self) -> Option<flatbuffers::Vector<'a, u64>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, u64>>>(Tensor::VT_UINT64_DATA, None)}
+  }
 }
 
 impl flatbuffers::Verifiable for Tensor<'_> {
@@ -2457,6 +2539,12 @@ impl flatbuffers::Verifiable for Tensor<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("external_data", Self::VT_EXTERNAL_DATA, false)?
      .visit_field::<TensorDataLocation>("data_location", Self::VT_DATA_LOCATION, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<TensorSegment>>("segment", Self::VT_SEGMENT, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, f32>>>("float_data", Self::VT_FLOAT_DATA, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, i32>>>("int32_data", Self::VT_INT32_DATA, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, i64>>>("int64_data", Self::VT_INT64_DATA, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, f64>>>("double_data", Self::VT_DOUBLE_DATA, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, u64>>>("uint64_data", Self::VT_UINT64_DATA, false)?
      .finish();
     Ok(())
   }
@@ -2470,6 +2558,12 @@ pub struct TensorArgs<'a> {
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
     pub external_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
     pub data_location: TensorDataLocation,
+    pub segment: Option<flatbuffers::WIPOffset<TensorSegment<'a>>>,
+    pub float_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, f32>>>,
+    pub int32_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, i32>>>,
+    pub int64_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, i64>>>,
+    pub double_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, f64>>>,
+    pub uint64_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, u64>>>,
 }
 impl<'a> Default for TensorArgs<'a> {
   #[inline]
@@ -2483,6 +2577,12 @@ impl<'a> Default for TensorArgs<'a> {
       metadata_props: None,
       external_data: None,
       data_location: TensorDataLocation::DEFAULT,
+      segment: None,
+      float_data: None,
+      int32_data: None,
+      int64_data: None,
+      double_data: None,
+      uint64_data: None,
     }
   }
 }
@@ -2525,6 +2625,30 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TensorBuilder<'a, 'b, A> {
     self.fbb_.push_slot::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, data_location, TensorDataLocation::DEFAULT);
   }
   #[inline]
+  pub fn add_segment(&mut self, segment: flatbuffers::WIPOffset<TensorSegment<'b >>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<TensorSegment>>(Tensor::VT_SEGMENT, segment);
+  }
+  #[inline]
+  pub fn add_float_data(&mut self, float_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , f32>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_FLOAT_DATA, float_data);
+  }
+  #[inline]
+  pub fn add_int32_data(&mut self, int32_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , i32>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_INT32_DATA, int32_data);
+  }
+  #[inline]
+  pub fn add_int64_data(&mut self, int64_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , i64>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_INT64_DATA, int64_data);
+  }
+  #[inline]
+  pub fn add_double_data(&mut self, double_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , f64>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_DOUBLE_DATA, double_data);
+  }
+  #[inline]
+  pub fn add_uint64_data(&mut self, uint64_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , u64>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_UINT64_DATA, uint64_data);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> TensorBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     TensorBuilder {
@@ -2550,6 +2674,12 @@ impl core::fmt::Debug for Tensor<'_> {
       ds.field("metadata_props", &self.metadata_props());
       ds.field("external_data", &self.external_data());
       ds.field("data_location", &self.data_location());
+      ds.field("segment", &self.segment());
+      ds.field("float_data", &self.float_data());
+      ds.field("int32_data", &self.int32_data());
+      ds.field("int64_data", &self.int64_data());
+      ds.field("double_data", &self.double_data());
+      ds.field("uint64_data", &self.uint64_data());
       ds.finish()
   }
 }
@@ -3273,6 +3403,21 @@ impl<'a> TypeInfo<'a> {
     }
   }
 
+  #[inline]
+  #[allow(non_snake_case)]
+  pub fn value_as_opaque_type(&self) -> Option<OpaqueType<'a>> {
+    if self.value_type() == ValueType::opaque_type {
+      self.value().map(|t| {
+       // Safety:
+       // Created from a valid Table for this object
+       // Which contains a valid union in this slot
+       unsafe { OpaqueType::init_from_table(t) }
+     })
+    } else {
+      None
+    }
+  }
+
 }
 
 impl flatbuffers::Verifiable for TypeInfo<'_> {
@@ -3289,6 +3434,7 @@ impl flatbuffers::Verifiable for TypeInfo<'_> {
           ValueType::map_type => v.verify_union_variant::<flatbuffers::ForwardsUOffset<MapType>>("ValueType::map_type", pos),
           ValueType::optional_type => v.verify_union_variant::<flatbuffers::ForwardsUOffset<OptionalType>>("ValueType::optional_type", pos),
           ValueType::sparse_tensor_type => v.verify_union_variant::<flatbuffers::ForwardsUOffset<SparseTensorType>>("ValueType::sparse_tensor_type", pos),
+          ValueType::opaque_type => v.verify_union_variant::<flatbuffers::ForwardsUOffset<OpaqueType>>("ValueType::opaque_type", pos),
           _ => Ok(()),
         }
      })?
@@ -3380,6 +3526,13 @@ impl core::fmt::Debug for TypeInfo<'_> {
         },
         ValueType::sparse_tensor_type => {
           if let Some(x) = self.value_as_sparse_tensor_type() {
+            ds.field("value", &x)
+          } else {
+            ds.field("value", &"InvalidFlatbuffer: Union discriminant does not match value.")
+          }
+        },
+        ValueType::opaque_type => {
+          if let Some(x) = self.value_as_opaque_type() {
             ds.field("value", &x)
           } else {
             ds.field("value", &"InvalidFlatbuffer: Union discriminant does not match value.")
@@ -4719,6 +4872,7 @@ impl<'a> Function<'a> {
   pub const VT_VALUE_INFO: flatbuffers::VOffsetT = 20;
   pub const VT_DOC_STRING: flatbuffers::VOffsetT = 22;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 24;
+  pub const VT_ATTRIBUTE_NAMES: flatbuffers::VOffsetT = 26;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -4730,6 +4884,7 @@ impl<'a> Function<'a> {
     args: &'args FunctionArgs<'args>
   ) -> flatbuffers::WIPOffset<Function<'bldr>> {
     let mut builder = FunctionBuilder::new(_fbb);
+    if let Some(x) = args.attribute_names { builder.add_attribute_names(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
     if let Some(x) = args.value_info { builder.add_value_info(x); }
@@ -4822,6 +4977,13 @@ impl<'a> Function<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(Function::VT_METADATA_PROPS, None)}
   }
+  #[inline]
+  pub fn attribute_names(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>(Function::VT_ATTRIBUTE_NAMES, None)}
+  }
 }
 
 impl flatbuffers::Verifiable for Function<'_> {
@@ -4842,6 +5004,7 @@ impl flatbuffers::Verifiable for Function<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<ValueInfo>>>>("value_info", Self::VT_VALUE_INFO, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("doc_string", Self::VT_DOC_STRING, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<&'_ str>>>>("attribute_names", Self::VT_ATTRIBUTE_NAMES, false)?
      .finish();
     Ok(())
   }
@@ -4858,6 +5021,7 @@ pub struct FunctionArgs<'a> {
     pub value_info: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<ValueInfo<'a>>>>>,
     pub doc_string: Option<flatbuffers::WIPOffset<&'a str>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
+    pub attribute_names: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>,
 }
 impl<'a> Default for FunctionArgs<'a> {
   #[inline]
@@ -4874,6 +5038,7 @@ impl<'a> Default for FunctionArgs<'a> {
       value_info: None,
       doc_string: None,
       metadata_props: None,
+      attribute_names: None,
     }
   }
 }
@@ -4928,6 +5093,10 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> FunctionBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Function::VT_METADATA_PROPS, metadata_props);
   }
   #[inline]
+  pub fn add_attribute_names(&mut self, attribute_names: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<&'b  str>>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Function::VT_ATTRIBUTE_NAMES, attribute_names);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> FunctionBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     FunctionBuilder {
@@ -4956,6 +5125,7 @@ impl core::fmt::Debug for Function<'_> {
       ds.field("value_info", &self.value_info());
       ds.field("doc_string", &self.doc_string());
       ds.field("metadata_props", &self.metadata_props());
+      ds.field("attribute_names", &self.attribute_names());
       ds.finish()
   }
 }
@@ -5240,6 +5410,120 @@ impl core::fmt::Debug for Model<'_> {
       ds.field("configuration", &self.configuration());
       ds.field("doc_string", &self.doc_string());
       ds.field("metadata_props", &self.metadata_props());
+      ds.finish()
+  }
+}
+pub enum OpaqueTypeOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+pub struct OpaqueType<'a> {
+  pub _tab: flatbuffers::Table<'a>,
+}
+
+impl<'a> flatbuffers::Follow<'a> for OpaqueType<'a> {
+  type Inner = OpaqueType<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: flatbuffers::Table::new(buf, loc) }
+  }
+}
+
+impl<'a> OpaqueType<'a> {
+  pub const VT_DOMAIN: flatbuffers::VOffsetT = 4;
+  pub const VT_NAME: flatbuffers::VOffsetT = 6;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
+    OpaqueType { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args OpaqueTypeArgs<'args>
+  ) -> flatbuffers::WIPOffset<OpaqueType<'bldr>> {
+    let mut builder = OpaqueTypeBuilder::new(_fbb);
+    if let Some(x) = args.name { builder.add_name(x); }
+    if let Some(x) = args.domain { builder.add_domain(x); }
+    builder.finish()
+  }
+
+
+  #[inline]
+  pub fn domain(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(OpaqueType::VT_DOMAIN, None)}
+  }
+  #[inline]
+  pub fn name(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(OpaqueType::VT_NAME, None)}
+  }
+}
+
+impl flatbuffers::Verifiable for OpaqueType<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut flatbuffers::Verifier, pos: usize
+  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
+    use self::flatbuffers::Verifiable;
+    v.visit_table(pos)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("domain", Self::VT_DOMAIN, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("name", Self::VT_NAME, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct OpaqueTypeArgs<'a> {
+    pub domain: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub name: Option<flatbuffers::WIPOffset<&'a str>>,
+}
+impl<'a> Default for OpaqueTypeArgs<'a> {
+  #[inline]
+  fn default() -> Self {
+    OpaqueTypeArgs {
+      domain: None,
+      name: None,
+    }
+  }
+}
+
+pub struct OpaqueTypeBuilder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: flatbuffers::WIPOffset<flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> OpaqueTypeBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_domain(&mut self, domain: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(OpaqueType::VT_DOMAIN, domain);
+  }
+  #[inline]
+  pub fn add_name(&mut self, name: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(OpaqueType::VT_NAME, name);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> OpaqueTypeBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    OpaqueTypeBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> flatbuffers::WIPOffset<OpaqueType<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl core::fmt::Debug for OpaqueType<'_> {
+  fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    let mut ds = f.debug_struct("OpaqueType");
+      ds.field("domain", &self.domain());
+      ds.field("name", &self.name());
       ds.finish()
   }
 }

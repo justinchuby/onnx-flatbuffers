@@ -21,6 +21,14 @@ raw_weights = fb.tensor_data(table.Graph().Initializer(0))
 [`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with root `Model` and identifier
 `OFB2`, not an embedded ONNX protobuf.
 
+Use `save_proto`/`load_proto` or `serialize_proto`/`deserialize_proto` to
+round-trip an ONNX `ModelProto` directly. This path preserves fields in the
+pinned proto, including typed tensor payloads, external-data entries, sparse
+tensors, type information, and device configuration, without passing through
+`onnx-ir`. Unknown protobuf wire fields outside the pinned schema are not
+preserved. Reading a proto copies raw weight bytes into protobuf; use `load`
+or `open_model` for zero-copy access.
+
 `open_model` maps the file read-only and reads tables on demand. Individual
 string accesses allocate bytes; raw tensor vector access exposes a NumPy view.
 `load` constructs a normal editable Python IR graph, including a temporary
@@ -55,9 +63,14 @@ bytes can still be accessed without copying through `open_model`). External
 tensor locations, offsets, and lengths are preserved without embedding or
 copying sidecar files. `load` resolves relative sidecar locations against the
 model file's directory; pass `base_dir` to `deserialize` for in-memory data.
-Keep the same relative sidecar layout when moving models. Training graphs,
-sparse initializers and sparse tensor attributes are outside the `onnx-ir`
-round trip. Map and opaque types are not supported by `onnx-ir` serde.
+Keep the same relative sidecar layout when moving models. Training graphs
+are available through the proto API but cannot be loaded as IR. For sparse
+or segmented initializers, sparse tensor attributes, and map or opaque
+types, the IR loader retains the original fields in model metadata and
+re-emits them when saving. Sparse and segmented initializers without a
+matching graph input appear as temporary inputs in IR; neither their numeric
+values nor unsupported types become native IR objects. Keep the model's
+preservation metadata and the owning values/nodes when editing such models.
 The round trip targets ONNX model semantics, not Python-only IR state such as
 arbitrary `meta` entries, per-node operator version overrides, or a function's
 internal graph name. ONNX op versions are carried by opset imports; ONNX
@@ -70,3 +83,11 @@ The Python bindings do not verify the full FlatBuffer; open only trusted files.
 Run the property tests with `python -m pytest` after installing `.[test]`.
 Set `ONNX_FB_LARGE_TEST=1` to include a real >2 GiB write and mmap check;
 allow at least 2 GiB of free disk space and use 64-bit Python.
+
+To regenerate the schema and bindings, run `python tools/generate_schema.py`
+then `bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc 25.2.10.
+The schema generator verifies the pinned upstream proto checksum, reads the
+compiled descriptor, and requires every field to be mapped. Append fields to
+`tools/schema_layout.py` without reordering existing fields or union tags.
+The layout also specifies intentional wire overrides, including `vector64`
+for raw tensor bytes and the ONNX type and dimension oneofs.

@@ -5,6 +5,7 @@ import struct
 import weakref
 
 import numpy as np
+import onnx
 import onnx_ir as ir
 import pytest
 from hypothesis import given, settings, strategies as st
@@ -195,6 +196,94 @@ def test_external_tensor_round_trip(tmp_path):
         assert default.numpy() == 42
 
 
+def test_proto_round_trip_preserves_fields_without_ir_equivalents(tmp_path):
+    proto = onnx.ModelProto(ir_version=12, model_version=0)
+    graph = proto.graph
+    graph.name = "graph"
+    tensor = graph.initializer.add(name="typed", data_type=TensorProto.DOUBLE, dims=[1])
+    tensor.double_data.append(-0.0)
+    tensor.segment.begin = 0
+    tensor.segment.end = 1
+    graph.initializer.add(name="empty", data_type=TensorProto.UINT8, dims=[0], raw_data=b"")
+    graph.initializer.add(name="i32", data_type=TensorProto.INT32, dims=[1], int32_data=[-7])
+    graph.initializer.add(name="u64", data_type=TensorProto.UINT64, dims=[1], uint64_data=[2**64 - 1])
+    graph.initializer.add(name="f32", data_type=TensorProto.FLOAT, dims=[1], float_data=[1.5])
+    graph.initializer.add(name="i64", data_type=TensorProto.INT64, dims=[1], int64_data=[-8])
+    graph.input.add(name="opaque").type.opaque_type.CopyFrom(onnx.TypeProto.Opaque(domain="test", name="data"))
+    graph.input.add(name="map").type.map_type.CopyFrom(
+        onnx.TypeProto.Map(key_type=TensorProto.STRING, value_type=helper.make_tensor_type_proto(TensorProto.FLOAT, []))
+    )
+    external = graph.initializer.add(name="sidecar", data_type=TensorProto.FLOAT, dims=[1], data_location=TensorProto.EXTERNAL)
+    external.external_data.add(key="location", value="weights.bin")
+    external.external_data.add(key="checksum", value="opaque-checksum")
+    function = proto.functions.add(domain="test", name="WithDefaults", attribute=["required", "default"])
+    function.attribute_proto.add(name="default", type=onnx.AttributeProto.INT, i=0)
+    proto.configuration.add(name="cluster", num_devices=2, device=["cpu0", "cpu1"])
+    node = graph.node.add(op_type="Identity", input=["typed"], output=["output"])
+    sharding = node.device_configurations.add(configuration_id="cluster", pipeline_stage=0).sharding_spec.add(
+        tensor_name="typed", device=[0, 1]
+    )
+    sharding.index_to_device_group_map.add(key=0, value=[0, 1])
+    sharding.sharded_dim.add(axis=0).simple_sharding.add(dim_value=0, num_shards=2)
+    sharding.sharded_dim.add(axis=1).simple_sharding.add(dim_param="batch", num_shards=2)
+    path = tmp_path / "proto.onnx2"
+    fb.save_proto(proto, path)
+    assert fb.load_proto(path) == proto
+    assert fb.deserialize_proto(fb.serialize_proto(proto)) == proto
+
+
+def test_ir_multi_device_configuration_round_trip():
+    value = numpy_helper.from_array(np.array([7, 9], dtype=np.float32), "weight")
+    node = helper.make_node("Identity", ["weight"], ["result"])
+    out = helper.make_tensor_value_info("result", TensorProto.FLOAT, [2])
+    graph = helper.make_graph([node], "g", [], [out], [value])
+    proto = helper.make_model(graph, ir_version=12, opset_imports=[helper.make_opsetid("", 23)])
+    proto.configuration.add(name="cluster", num_devices=2, device=["cpu0", "cpu1"])
+    node_config = proto.graph.node[0].device_configurations.add(configuration_id="cluster", pipeline_stage=0)
+    spec = node_config.sharding_spec.add(tensor_name="weight", device=[0, 1])
+    spec.index_to_device_group_map.add(key=0, value=[0, 1])
+    spec.sharded_dim.add(axis=0).simple_sharding.add(dim_value=2, num_shards=2)
+    model = fb.deserialize(fb.serialize_proto(proto))
+    assert model.graph.node(0).device_configurations[0].configuration is model.device_configurations[0]
+    rebuilt = fb.deserialize_proto(fb.serialize(model))
+    assert rebuilt.configuration == proto.configuration
+    assert rebuilt.graph.node[0].device_configurations == [node_config]
+
+
+def test_ir_reemits_external_data_extensions():
+    tensor = TensorProto(name="weight", data_type=TensorProto.UINT8, dims=[1], data_location=TensorProto.EXTERNAL)
+    tensor.external_data.add(key="location", value="weights.bin")
+    tensor.external_data.add(key="checksum", value="checksum")
+    proto = helper.make_model(helper.make_graph([], "g", [], [], [tensor]))
+    loaded = fb.deserialize(fb.serialize_proto(proto))
+    assert fb.deserialize_proto(fb.serialize(loaded)).graph.initializer[0] == tensor
+
+
+def test_ir_reemits_sparse_and_unrepresented_types():
+    tensor = numpy_helper.from_array(np.array([7], dtype=np.float32), "sparse")
+    indices = numpy_helper.from_array(np.array([0], dtype=np.int64))
+    sparse = helper.make_sparse_tensor(tensor, indices, [2])
+    node = helper.make_node("Identity", ["sparse"], ["result"])
+    out = helper.make_tensor_value_info("result", TensorProto.FLOAT, [2])
+    opaque = onnx.ValueInfoProto(name="unrepresented")
+    opaque.type.opaque_type.domain = "test"
+    opaque.type.opaque_type.name = "opaque"
+    graph = helper.make_graph([node], "g", [opaque], [out], sparse_initializer=[sparse])
+    segmented = graph.initializer.add(name="segmented", data_type=TensorProto.UINT8, dims=[2], raw_data=b"\x07")
+    segmented.segment.begin = 0
+    segmented.segment.end = 1
+    graph.node[0].attribute.add(name="custom_sparse", type=onnx.AttributeProto.SPARSE_TENSOR).sparse_tensor.CopyFrom(sparse)
+    proto = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 23)])
+    loaded = fb.deserialize(fb.serialize_proto(proto))
+    loaded.producer_name = "updated"
+    result = fb.deserialize_proto(fb.serialize(loaded))
+    assert result.producer_name == "updated"
+    assert result.graph.sparse_initializer == graph.sparse_initializer
+    assert result.graph.initializer == graph.initializer
+    assert result.graph.input[0].type == opaque.type
+    assert result.graph.node[0].attribute == graph.node[0].attribute
+
+
 @st.composite
 def valid_models(draw):
     shape = draw(st.lists(st.integers(0, 4), max_size=3))
@@ -230,6 +319,7 @@ def valid_models(draw):
 def test_property_valid_model_round_trip(example):
     proto, expected, initializer = example
     checker.check_model(proto)
+    assert fb.deserialize_proto(fb.serialize_proto(proto)) == proto
     model = ir.serde.deserialize_model(proto)
     loaded = fb.deserialize(fb.serialize(model))
     rebuilt = ir.serde.serialize_model(loaded)

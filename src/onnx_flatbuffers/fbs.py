@@ -23,7 +23,9 @@ class Version(object):
     IR_VERSION_2023_5_5 = 9
     IR_VERSION_2024_3_25 = 10
     IR_VERSION_2025_05_12 = 11
-    IR_VERSION = 12
+    IR_VERSION_2025_08_26 = 12
+    IR_VERSION_2025_11_06 = 13
+    IR_VERSION = 14
 
 class AttributeType(object):
     UNDEFINED = 0
@@ -68,6 +70,10 @@ class DataType(object):
     INT4 = 22
     FLOAT4E2M1 = 23
     FLOAT8E8M0 = 24
+    UINT2 = 25
+    INT2 = 26
+    FLOAT6E2M3 = 27
+    FLOAT6E3M2 = 28
 
 class OperatorStatus(object):
     EXPERIMENTAL = 0
@@ -89,6 +95,7 @@ class ValueType(object):
     map_type = 3
     optional_type = 4
     sparse_tensor_type = 5
+    opaque_type = 6
 
 class Attribute(object):
     __slots__ = ['_tab']
@@ -1300,8 +1307,153 @@ class Tensor(object):
             return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
         return 0
 
+    # Tensor
+    def Segment(self) -> Optional[TensorSegment]:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
+        if o != 0:
+            x = self._tab.Indirect(o + self._tab.Pos)
+            obj = TensorSegment()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
+    # Tensor
+    def FloatData(self, j: int):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.Get(flatbuffers.number_types.Float32Flags, a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 4))
+        return 0
+
+    # Tensor
+    def FloatDataAsNumpy(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
+        if o != 0:
+            return self._tab.GetVectorAsNumpy(flatbuffers.number_types.Float32Flags, o)
+        return 0
+
+    # Tensor
+    def FloatDataLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Tensor
+    def FloatDataIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
+        return o == 0
+
+    # Tensor
+    def Int32Data(self, j: int):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.Get(flatbuffers.number_types.Int32Flags, a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 4))
+        return 0
+
+    # Tensor
+    def Int32DataAsNumpy(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        if o != 0:
+            return self._tab.GetVectorAsNumpy(flatbuffers.number_types.Int32Flags, o)
+        return 0
+
+    # Tensor
+    def Int32DataLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Tensor
+    def Int32DataIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        return o == 0
+
+    # Tensor
+    def Int64Data(self, j: int):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.Get(flatbuffers.number_types.Int64Flags, a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 8))
+        return 0
+
+    # Tensor
+    def Int64DataAsNumpy(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
+        if o != 0:
+            return self._tab.GetVectorAsNumpy(flatbuffers.number_types.Int64Flags, o)
+        return 0
+
+    # Tensor
+    def Int64DataLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Tensor
+    def Int64DataIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
+        return o == 0
+
+    # Tensor
+    def DoubleData(self, j: int):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.Get(flatbuffers.number_types.Float64Flags, a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 8))
+        return 0
+
+    # Tensor
+    def DoubleDataAsNumpy(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
+        if o != 0:
+            return self._tab.GetVectorAsNumpy(flatbuffers.number_types.Float64Flags, o)
+        return 0
+
+    # Tensor
+    def DoubleDataLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Tensor
+    def DoubleDataIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
+        return o == 0
+
+    # Tensor
+    def Uint64Data(self, j: int):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.Get(flatbuffers.number_types.Uint64Flags, a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 8))
+        return 0
+
+    # Tensor
+    def Uint64DataAsNumpy(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        if o != 0:
+            return self._tab.GetVectorAsNumpy(flatbuffers.number_types.Uint64Flags, o)
+        return 0
+
+    # Tensor
+    def Uint64DataLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Tensor
+    def Uint64DataIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        return o == 0
+
 def TensorStart(builder: flatbuffers.Builder):
-    builder.StartObject(9)
+    builder.StartObject(15)
 
 def TensorAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -1338,6 +1490,39 @@ def TensorStartExternalDataVector(builder, numElems: int) -> int:
 
 def TensorAddDataLocation(builder: flatbuffers.Builder, dataLocation: int):
     builder.PrependUint8Slot(8, dataLocation, 0)
+
+def TensorAddSegment(builder: flatbuffers.Builder, segment: int):
+    builder.PrependUOffsetTRelativeSlot(9, flatbuffers.number_types.UOffsetTFlags.py_type(segment), 0)
+
+def TensorAddFloatData(builder: flatbuffers.Builder, floatData: int):
+    builder.PrependUOffsetTRelativeSlot(10, flatbuffers.number_types.UOffsetTFlags.py_type(floatData), 0)
+
+def TensorStartFloatDataVector(builder, numElems: int) -> int:
+    return builder.StartVector(4, numElems, 4)
+
+def TensorAddInt32Data(builder: flatbuffers.Builder, int32Data: int):
+    builder.PrependUOffsetTRelativeSlot(11, flatbuffers.number_types.UOffsetTFlags.py_type(int32Data), 0)
+
+def TensorStartInt32DataVector(builder, numElems: int) -> int:
+    return builder.StartVector(4, numElems, 4)
+
+def TensorAddInt64Data(builder: flatbuffers.Builder, int64Data: int):
+    builder.PrependUOffsetTRelativeSlot(12, flatbuffers.number_types.UOffsetTFlags.py_type(int64Data), 0)
+
+def TensorStartInt64DataVector(builder, numElems: int) -> int:
+    return builder.StartVector(8, numElems, 8)
+
+def TensorAddDoubleData(builder: flatbuffers.Builder, doubleData: int):
+    builder.PrependUOffsetTRelativeSlot(13, flatbuffers.number_types.UOffsetTFlags.py_type(doubleData), 0)
+
+def TensorStartDoubleDataVector(builder, numElems: int) -> int:
+    return builder.StartVector(8, numElems, 8)
+
+def TensorAddUint64Data(builder: flatbuffers.Builder, uint64Data: int):
+    builder.PrependUOffsetTRelativeSlot(14, flatbuffers.number_types.UOffsetTFlags.py_type(uint64Data), 0)
+
+def TensorStartUint64DataVector(builder, numElems: int) -> int:
+    return builder.StartVector(8, numElems, 8)
 
 def TensorEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -2796,8 +2981,28 @@ class Function(object):
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
         return o == 0
 
+    # Function
+    def AttributeNames(self, j: int):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.String(a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 4))
+        return ""
+
+    # Function
+    def AttributeNamesLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # Function
+    def AttributeNamesIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        return o == 0
+
 def FunctionStart(builder: flatbuffers.Builder):
-    builder.StartObject(11)
+    builder.StartObject(12)
 
 def FunctionAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -2851,6 +3056,12 @@ def FunctionAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
     builder.PrependUOffsetTRelativeSlot(10, flatbuffers.number_types.UOffsetTFlags.py_type(metadataProps), 0)
 
 def FunctionStartMetadataPropsVector(builder, numElems: int) -> int:
+    return builder.StartVector(4, numElems, 4)
+
+def FunctionAddAttributeNames(builder: flatbuffers.Builder, attributeNames: int):
+    builder.PrependUOffsetTRelativeSlot(11, flatbuffers.number_types.UOffsetTFlags.py_type(attributeNames), 0)
+
+def FunctionStartAttributeNamesVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
 def FunctionEnd(builder: flatbuffers.Builder) -> int:
@@ -3105,4 +3316,52 @@ def ModelStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
 def ModelEnd(builder: flatbuffers.Builder) -> int:
+    return builder.EndObject()
+
+class OpaqueType(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset: int = 0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = OpaqueType()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsOpaqueType(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    @classmethod
+    def OpaqueTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+
+    # OpaqueType
+    def Init(self, buf: bytes, pos: int):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # OpaqueType
+    def Domain(self) -> Optional[str]:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # OpaqueType
+    def Name(self) -> Optional[str]:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+def OpaqueTypeStart(builder: flatbuffers.Builder):
+    builder.StartObject(2)
+
+def OpaqueTypeAddDomain(builder: flatbuffers.Builder, domain: int):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(domain), 0)
+
+def OpaqueTypeAddName(builder: flatbuffers.Builder, name: int):
+    builder.PrependUOffsetTRelativeSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
+
+def OpaqueTypeEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()

@@ -4,12 +4,12 @@ set -euo pipefail
 # For flatc usage, see https://google.github.io/flatbuffers/flatbuffers_guide_using_schema_compiler.html
 schema=$1
 metadata_schema=$schema
-if grep -q '(vector64)' "$schema"; then
+if grep -q 'vector64' "$schema"; then
     # flatc only generates native vector64 bindings for C++.
     temporary=$(mktemp -d)
     trap 'rm -f "$metadata_schema"; rmdir "$temporary"' EXIT
     metadata_schema="$temporary/$(basename "$schema")"
-    sed 's/raw_data64:\[ubyte\] (vector64);/raw_data64_placeholder:ulong (deprecated);/' \
+    sed '/raw_data64:\[ubyte\]/s/, vector64/, deprecated/; /raw_data64:\[ubyte\]/s/raw_data64:\[ubyte\]/raw_data64_placeholder:ulong/' \
         "$schema" > "$metadata_schema"
 fi
 flatc -o onnx-flatbuffers/python/ "$metadata_schema" --gen-mutable --python --gen-onefile --python-typing
