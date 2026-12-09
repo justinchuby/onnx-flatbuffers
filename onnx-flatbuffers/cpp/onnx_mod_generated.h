@@ -605,7 +605,8 @@ struct Attribute FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_TENSORS = 32,
     VT_GRAPHS = 34,
     VT_SPARSE_TENSORS = 36,
-    VT_TYPES = 38
+    VT_TYPES = 38,
+    VT_VALUE_IS_NONE = 40
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -715,6 +716,12 @@ struct Attribute FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::TypeInfo>> *mutable_types() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TypeInfo>> *>(VT_TYPES);
   }
+  bool value_is_none() const {
+    return GetField<uint8_t>(VT_VALUE_IS_NONE, 0) != 0;
+  }
+  bool mutate_value_is_none(bool _value_is_none = 0) {
+    return SetField<uint8_t>(VT_VALUE_IS_NONE, static_cast<uint8_t>(_value_is_none), 0);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -755,6 +762,7 @@ struct Attribute FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_TYPES) &&
            verifier.VerifyVector(types()) &&
            verifier.VerifyVectorOfTables(types()) &&
+           VerifyField<uint8_t>(verifier, VT_VALUE_IS_NONE, 1) &&
            verifier.EndTable();
   }
 };
@@ -817,6 +825,9 @@ struct AttributeBuilder {
   void add_types(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TypeInfo>>> types) {
     fbb_.AddOffset(Attribute::VT_TYPES, types);
   }
+  void add_value_is_none(bool value_is_none) {
+    fbb_.AddElement<uint8_t>(Attribute::VT_VALUE_IS_NONE, static_cast<uint8_t>(value_is_none), 0);
+  }
   explicit AttributeBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -847,7 +858,8 @@ inline ::flatbuffers::Offset<Attribute> CreateAttribute(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>>> tensors = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Graph>>> graphs = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::SparseTensor>>> sparse_tensors = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TypeInfo>>> types = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TypeInfo>>> types = 0,
+    bool value_is_none = false) {
   AttributeBuilder builder_(_fbb);
   builder_.add_i(i);
   builder_.add_types(types);
@@ -867,6 +879,7 @@ inline ::flatbuffers::Offset<Attribute> CreateAttribute(
   builder_.add_doc_string(doc_string);
   builder_.add_ref_attr_name(ref_attr_name);
   builder_.add_name(name);
+  builder_.add_value_is_none(value_is_none);
   return builder_.Finish();
 }
 
@@ -894,7 +907,8 @@ inline ::flatbuffers::Offset<Attribute> CreateAttributeDirect(
     const std::vector<::flatbuffers::Offset<onnx::Tensor>> *tensors = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::Graph>> *graphs = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::SparseTensor>> *sparse_tensors = nullptr,
-    const std::vector<::flatbuffers::Offset<onnx::TypeInfo>> *types = nullptr) {
+    const std::vector<::flatbuffers::Offset<onnx::TypeInfo>> *types = nullptr,
+    bool value_is_none = false) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto ref_attr_name__ = ref_attr_name ? _fbb.CreateString(ref_attr_name) : 0;
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
@@ -925,7 +939,8 @@ inline ::flatbuffers::Offset<Attribute> CreateAttributeDirect(
       tensors__,
       graphs__,
       sparse_tensors__,
-      types__);
+      types__,
+      value_is_none);
 }
 
 struct IntIntListEntry FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -1786,7 +1801,9 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_INT32_DATA = 26,
     VT_INT64_DATA = 28,
     VT_DOUBLE_DATA = 30,
-    VT_UINT64_DATA = 32
+    VT_UINT64_DATA = 32,
+    VT_IR_ORIGINAL_NAME = 34,
+    VT_IR_ORIGINAL_NAME_IS_NONE = 36
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -1878,6 +1895,18 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<uint64_t> *mutable_uint64_data() {
     return GetPointer<::flatbuffers::Vector<uint64_t> *>(VT_UINT64_DATA);
   }
+  const ::flatbuffers::String *ir_original_name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_IR_ORIGINAL_NAME);
+  }
+  ::flatbuffers::String *mutable_ir_original_name() {
+    return GetPointer<::flatbuffers::String *>(VT_IR_ORIGINAL_NAME);
+  }
+  bool ir_original_name_is_none() const {
+    return GetField<uint8_t>(VT_IR_ORIGINAL_NAME_IS_NONE, 0) != 0;
+  }
+  bool mutate_ir_original_name_is_none(bool _ir_original_name_is_none = 0) {
+    return SetField<uint8_t>(VT_IR_ORIGINAL_NAME_IS_NONE, static_cast<uint8_t>(_ir_original_name_is_none), 0);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -1911,6 +1940,9 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyVector(double_data()) &&
            VerifyOffset(verifier, VT_UINT64_DATA) &&
            verifier.VerifyVector(uint64_data()) &&
+           VerifyOffset(verifier, VT_IR_ORIGINAL_NAME) &&
+           verifier.VerifyString(ir_original_name()) &&
+           VerifyField<uint8_t>(verifier, VT_IR_ORIGINAL_NAME_IS_NONE, 1) &&
            verifier.EndTable();
   }
 };
@@ -1964,6 +1996,12 @@ struct TensorBuilder {
   void add_uint64_data(::flatbuffers::Offset<::flatbuffers::Vector<uint64_t>> uint64_data) {
     fbb_.AddOffset(Tensor::VT_UINT64_DATA, uint64_data);
   }
+  void add_ir_original_name(::flatbuffers::Offset<::flatbuffers::String> ir_original_name) {
+    fbb_.AddOffset(Tensor::VT_IR_ORIGINAL_NAME, ir_original_name);
+  }
+  void add_ir_original_name_is_none(bool ir_original_name_is_none) {
+    fbb_.AddElement<uint8_t>(Tensor::VT_IR_ORIGINAL_NAME_IS_NONE, static_cast<uint8_t>(ir_original_name_is_none), 0);
+  }
   explicit TensorBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -1991,9 +2029,12 @@ inline ::flatbuffers::Offset<Tensor> CreateTensor(
     ::flatbuffers::Offset<::flatbuffers::Vector<int32_t>> int32_data = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<int64_t>> int64_data = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<double>> double_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<uint64_t>> uint64_data = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint64_t>> uint64_data = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> ir_original_name = 0,
+    bool ir_original_name_is_none = false) {
   TensorBuilder builder_(_fbb);
   builder_.add_raw_data64(raw_data64);
+  builder_.add_ir_original_name(ir_original_name);
   builder_.add_uint64_data(uint64_data);
   builder_.add_double_data(double_data);
   builder_.add_int64_data(int64_data);
@@ -2007,6 +2048,7 @@ inline ::flatbuffers::Offset<Tensor> CreateTensor(
   builder_.add_dims(dims);
   builder_.add_doc_string(doc_string);
   builder_.add_name(name);
+  builder_.add_ir_original_name_is_none(ir_original_name_is_none);
   builder_.add_data_location(data_location);
   return builder_.Finish();
 }
@@ -2032,7 +2074,9 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
     const std::vector<int32_t> *int32_data = nullptr,
     const std::vector<int64_t> *int64_data = nullptr,
     const std::vector<double> *double_data = nullptr,
-    const std::vector<uint64_t> *uint64_data = nullptr) {
+    const std::vector<uint64_t> *uint64_data = nullptr,
+    const char *ir_original_name = nullptr,
+    bool ir_original_name_is_none = false) {
   auto raw_data64__ = raw_data64 ? _fbb.CreateVector64(*raw_data64) : 0;
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
@@ -2045,6 +2089,7 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
   auto int64_data__ = int64_data ? _fbb.CreateVector<int64_t>(*int64_data) : 0;
   auto double_data__ = double_data ? _fbb.CreateVector<double>(*double_data) : 0;
   auto uint64_data__ = uint64_data ? _fbb.CreateVector<uint64_t>(*uint64_data) : 0;
+  auto ir_original_name__ = ir_original_name ? _fbb.CreateString(ir_original_name) : 0;
   return onnx::CreateTensor(
       _fbb,
       name__,
@@ -2061,7 +2106,9 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
       int32_data__,
       int64_data__,
       double_data__,
-      uint64_data__);
+      uint64_data__,
+      ir_original_name__,
+      ir_original_name_is_none);
 }
 
 struct TensorSegment FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -2488,7 +2535,8 @@ struct TypeInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_VALUE_TYPE = 4,
     VT_VALUE = 6,
-    VT_DENOTATION = 8
+    VT_DENOTATION = 8,
+    VT_SHAPE = 10
   };
   onnx::ValueType value_type() const {
     return static_cast<onnx::ValueType>(GetField<uint8_t>(VT_VALUE_TYPE, 0));
@@ -2524,6 +2572,12 @@ struct TypeInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::String *mutable_denotation() {
     return GetPointer<::flatbuffers::String *>(VT_DENOTATION);
   }
+  const onnx::Shape *shape() const {
+    return GetPointer<const onnx::Shape *>(VT_SHAPE);
+  }
+  onnx::Shape *mutable_shape() {
+    return GetPointer<onnx::Shape *>(VT_SHAPE);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint8_t>(verifier, VT_VALUE_TYPE, 1) &&
@@ -2531,6 +2585,8 @@ struct TypeInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyValueType(verifier, value(), value_type()) &&
            VerifyOffset(verifier, VT_DENOTATION) &&
            verifier.VerifyString(denotation()) &&
+           VerifyOffset(verifier, VT_SHAPE) &&
+           verifier.VerifyTable(shape()) &&
            verifier.EndTable();
   }
 };
@@ -2572,6 +2628,9 @@ struct TypeInfoBuilder {
   void add_denotation(::flatbuffers::Offset<::flatbuffers::String> denotation) {
     fbb_.AddOffset(TypeInfo::VT_DENOTATION, denotation);
   }
+  void add_shape(::flatbuffers::Offset<onnx::Shape> shape) {
+    fbb_.AddOffset(TypeInfo::VT_SHAPE, shape);
+  }
   explicit TypeInfoBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -2587,8 +2646,10 @@ inline ::flatbuffers::Offset<TypeInfo> CreateTypeInfo(
     ::flatbuffers::FlatBufferBuilder64 &_fbb,
     onnx::ValueType value_type = onnx::ValueType::NONE,
     ::flatbuffers::Offset<void> value = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> denotation = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> denotation = 0,
+    ::flatbuffers::Offset<onnx::Shape> shape = 0) {
   TypeInfoBuilder builder_(_fbb);
+  builder_.add_shape(shape);
   builder_.add_denotation(denotation);
   builder_.add_value(value);
   builder_.add_value_type(value_type);
@@ -2604,13 +2665,15 @@ inline ::flatbuffers::Offset<TypeInfo> CreateTypeInfoDirect(
     ::flatbuffers::FlatBufferBuilder64 &_fbb,
     onnx::ValueType value_type = onnx::ValueType::NONE,
     ::flatbuffers::Offset<void> value = 0,
-    const char *denotation = nullptr) {
+    const char *denotation = nullptr,
+    ::flatbuffers::Offset<onnx::Shape> shape = 0) {
   auto denotation__ = denotation ? _fbb.CreateString(denotation) : 0;
   return onnx::CreateTypeInfo(
       _fbb,
       value_type,
       value,
-      denotation__);
+      denotation__,
+      shape);
 }
 
 struct TensorType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -3031,7 +3094,8 @@ struct ValueInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_NAME = 4,
     VT_TYPE = 6,
     VT_DOC_STRING = 8,
-    VT_METADATA_PROPS = 10
+    VT_METADATA_PROPS = 10,
+    VT_CONST_VALUE = 12
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -3057,6 +3121,12 @@ struct ValueInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_metadata_props() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
   }
+  const onnx::Tensor *const_value() const {
+    return GetPointer<const onnx::Tensor *>(VT_CONST_VALUE);
+  }
+  onnx::Tensor *mutable_const_value() {
+    return GetPointer<onnx::Tensor *>(VT_CONST_VALUE);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -3068,6 +3138,8 @@ struct ValueInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_METADATA_PROPS) &&
            verifier.VerifyVector(metadata_props()) &&
            verifier.VerifyVectorOfTables(metadata_props()) &&
+           VerifyOffset(verifier, VT_CONST_VALUE) &&
+           verifier.VerifyTable(const_value()) &&
            verifier.EndTable();
   }
 };
@@ -3088,6 +3160,9 @@ struct ValueInfoBuilder {
   void add_metadata_props(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props) {
     fbb_.AddOffset(ValueInfo::VT_METADATA_PROPS, metadata_props);
   }
+  void add_const_value(::flatbuffers::Offset<onnx::Tensor> const_value) {
+    fbb_.AddOffset(ValueInfo::VT_CONST_VALUE, const_value);
+  }
   explicit ValueInfoBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -3104,8 +3179,10 @@ inline ::flatbuffers::Offset<ValueInfo> CreateValueInfo(
     ::flatbuffers::Offset<::flatbuffers::String> name = 0,
     ::flatbuffers::Offset<onnx::TypeInfo> type = 0,
     ::flatbuffers::Offset<::flatbuffers::String> doc_string = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0,
+    ::flatbuffers::Offset<onnx::Tensor> const_value = 0) {
   ValueInfoBuilder builder_(_fbb);
+  builder_.add_const_value(const_value);
   builder_.add_metadata_props(metadata_props);
   builder_.add_doc_string(doc_string);
   builder_.add_type(type);
@@ -3123,7 +3200,8 @@ inline ::flatbuffers::Offset<ValueInfo> CreateValueInfoDirect(
     const char *name = nullptr,
     ::flatbuffers::Offset<onnx::TypeInfo> type = 0,
     const char *doc_string = nullptr,
-    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr) {
+    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr,
+    ::flatbuffers::Offset<onnx::Tensor> const_value = 0) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
   auto metadata_props__ = metadata_props ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*metadata_props) : 0;
@@ -3132,7 +3210,8 @@ inline ::flatbuffers::Offset<ValueInfo> CreateValueInfoDirect(
       name__,
       type,
       doc_string__,
-      metadata_props__);
+      metadata_props__,
+      const_value);
 }
 
 struct Node FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -3154,7 +3233,8 @@ struct Node FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_ATTRIBUTE = 16,
     VT_DEVICE_CONFIGURATIONS = 18,
     VT_DOC_STRING = 20,
-    VT_METADATA_PROPS = 22
+    VT_METADATA_PROPS = 22,
+    VT_VERSION = 24
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -3216,6 +3296,12 @@ struct Node FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_metadata_props() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
   }
+  int64_t version() const {
+    return GetField<int64_t>(VT_VERSION, 0);
+  }
+  bool mutate_version(int64_t _version = 0) {
+    return SetField<int64_t>(VT_VERSION, _version, 0);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -3243,6 +3329,7 @@ struct Node FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_METADATA_PROPS) &&
            verifier.VerifyVector(metadata_props()) &&
            verifier.VerifyVectorOfTables(metadata_props()) &&
+           VerifyField<int64_t>(verifier, VT_VERSION, 8) &&
            verifier.EndTable();
   }
 };
@@ -3281,6 +3368,9 @@ struct NodeBuilder {
   void add_metadata_props(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props) {
     fbb_.AddOffset(Node::VT_METADATA_PROPS, metadata_props);
   }
+  void add_version(int64_t version) {
+    fbb_.AddElement<int64_t>(Node::VT_VERSION, version, 0);
+  }
   explicit NodeBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -3303,8 +3393,10 @@ inline ::flatbuffers::Offset<Node> CreateNode(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Attribute>>> attribute = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::NodeDeviceConfiguration>>> device_configurations = 0,
     ::flatbuffers::Offset<::flatbuffers::String> doc_string = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0,
+    int64_t version = 0) {
   NodeBuilder builder_(_fbb);
+  builder_.add_version(version);
   builder_.add_metadata_props(metadata_props);
   builder_.add_doc_string(doc_string);
   builder_.add_device_configurations(device_configurations);
@@ -3334,7 +3426,8 @@ inline ::flatbuffers::Offset<Node> CreateNodeDirect(
     const std::vector<::flatbuffers::Offset<onnx::Attribute>> *attribute = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::NodeDeviceConfiguration>> *device_configurations = nullptr,
     const char *doc_string = nullptr,
-    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr) {
+    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr,
+    int64_t version = 0) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto op_type__ = op_type ? _fbb.CreateString(op_type) : 0;
   auto domain__ = domain ? _fbb.CreateString(domain) : 0;
@@ -3356,7 +3449,8 @@ inline ::flatbuffers::Offset<Node> CreateNodeDirect(
       attribute__,
       device_configurations__,
       doc_string__,
-      metadata_props__);
+      metadata_props__,
+      version);
 }
 
 struct Graph FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -3378,7 +3472,8 @@ struct Graph FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_VALUE_INFO = 16,
     VT_QUANTIZATION_ANNOTATION = 18,
     VT_DOC_STRING = 20,
-    VT_METADATA_PROPS = 22
+    VT_METADATA_PROPS = 22,
+    VT_OPSET_IMPORT = 24
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -3440,6 +3535,12 @@ struct Graph FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_metadata_props() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
   }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::OperatorSetId>> *opset_import() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::OperatorSetId>> *>(VT_OPSET_IMPORT);
+  }
+  ::flatbuffers::Vector<::flatbuffers::Offset<onnx::OperatorSetId>> *mutable_opset_import() {
+    return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::OperatorSetId>> *>(VT_OPSET_IMPORT);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -3470,6 +3571,9 @@ struct Graph FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_METADATA_PROPS) &&
            verifier.VerifyVector(metadata_props()) &&
            verifier.VerifyVectorOfTables(metadata_props()) &&
+           VerifyOffset(verifier, VT_OPSET_IMPORT) &&
+           verifier.VerifyVector(opset_import()) &&
+           verifier.VerifyVectorOfTables(opset_import()) &&
            verifier.EndTable();
   }
 };
@@ -3508,6 +3612,9 @@ struct GraphBuilder {
   void add_metadata_props(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props) {
     fbb_.AddOffset(Graph::VT_METADATA_PROPS, metadata_props);
   }
+  void add_opset_import(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::OperatorSetId>>> opset_import) {
+    fbb_.AddOffset(Graph::VT_OPSET_IMPORT, opset_import);
+  }
   explicit GraphBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -3530,8 +3637,10 @@ inline ::flatbuffers::Offset<Graph> CreateGraph(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::ValueInfo>>> value_info = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>>> quantization_annotation = 0,
     ::flatbuffers::Offset<::flatbuffers::String> doc_string = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::OperatorSetId>>> opset_import = 0) {
   GraphBuilder builder_(_fbb);
+  builder_.add_opset_import(opset_import);
   builder_.add_metadata_props(metadata_props);
   builder_.add_doc_string(doc_string);
   builder_.add_quantization_annotation(quantization_annotation);
@@ -3561,7 +3670,8 @@ inline ::flatbuffers::Offset<Graph> CreateGraphDirect(
     const std::vector<::flatbuffers::Offset<onnx::ValueInfo>> *value_info = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::TensorAnnotation>> *quantization_annotation = nullptr,
     const char *doc_string = nullptr,
-    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr) {
+    const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr,
+    const std::vector<::flatbuffers::Offset<onnx::OperatorSetId>> *opset_import = nullptr) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto node__ = node ? _fbb.CreateVector<::flatbuffers::Offset<onnx::Node>>(*node) : 0;
   auto initializer__ = initializer ? _fbb.CreateVector<::flatbuffers::Offset<onnx::Tensor>>(*initializer) : 0;
@@ -3572,6 +3682,7 @@ inline ::flatbuffers::Offset<Graph> CreateGraphDirect(
   auto quantization_annotation__ = quantization_annotation ? _fbb.CreateVector<::flatbuffers::Offset<onnx::TensorAnnotation>>(*quantization_annotation) : 0;
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
   auto metadata_props__ = metadata_props ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*metadata_props) : 0;
+  auto opset_import__ = opset_import ? _fbb.CreateVector<::flatbuffers::Offset<onnx::OperatorSetId>>(*opset_import) : 0;
   return onnx::CreateGraph(
       _fbb,
       name__,
@@ -3583,7 +3694,8 @@ inline ::flatbuffers::Offset<Graph> CreateGraphDirect(
       value_info__,
       quantization_annotation__,
       doc_string__,
-      metadata_props__);
+      metadata_props__,
+      opset_import__);
 }
 
 struct Function FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -3607,7 +3719,10 @@ struct Function FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_VALUE_INFO = 20,
     VT_DOC_STRING = 22,
     VT_METADATA_PROPS = 24,
-    VT_ATTRIBUTE_NAMES = 26
+    VT_ATTRIBUTE_NAMES = 26,
+    VT_GRAPH_NAME = 28,
+    VT_QUANTIZATION_ANNOTATION = 30,
+    VT_INITIALIZER = 32
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -3681,6 +3796,24 @@ struct Function FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *mutable_attribute_names() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_ATTRIBUTE_NAMES);
   }
+  const ::flatbuffers::String *graph_name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_GRAPH_NAME);
+  }
+  ::flatbuffers::String *mutable_graph_name() {
+    return GetPointer<::flatbuffers::String *>(VT_GRAPH_NAME);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>> *quantization_annotation() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>> *>(VT_QUANTIZATION_ANNOTATION);
+  }
+  ::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>> *mutable_quantization_annotation() {
+    return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>> *>(VT_QUANTIZATION_ANNOTATION);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>> *initializer() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>> *>(VT_INITIALIZER);
+  }
+  ::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>> *mutable_initializer() {
+    return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>> *>(VT_INITIALIZER);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -3715,6 +3848,14 @@ struct Function FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_ATTRIBUTE_NAMES) &&
            verifier.VerifyVector(attribute_names()) &&
            verifier.VerifyVectorOfStrings(attribute_names()) &&
+           VerifyOffset(verifier, VT_GRAPH_NAME) &&
+           verifier.VerifyString(graph_name()) &&
+           VerifyOffset(verifier, VT_QUANTIZATION_ANNOTATION) &&
+           verifier.VerifyVector(quantization_annotation()) &&
+           verifier.VerifyVectorOfTables(quantization_annotation()) &&
+           VerifyOffset(verifier, VT_INITIALIZER) &&
+           verifier.VerifyVector(initializer()) &&
+           verifier.VerifyVectorOfTables(initializer()) &&
            verifier.EndTable();
   }
 };
@@ -3759,6 +3900,15 @@ struct FunctionBuilder {
   void add_attribute_names(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> attribute_names) {
     fbb_.AddOffset(Function::VT_ATTRIBUTE_NAMES, attribute_names);
   }
+  void add_graph_name(::flatbuffers::Offset<::flatbuffers::String> graph_name) {
+    fbb_.AddOffset(Function::VT_GRAPH_NAME, graph_name);
+  }
+  void add_quantization_annotation(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>>> quantization_annotation) {
+    fbb_.AddOffset(Function::VT_QUANTIZATION_ANNOTATION, quantization_annotation);
+  }
+  void add_initializer(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>>> initializer) {
+    fbb_.AddOffset(Function::VT_INITIALIZER, initializer);
+  }
   explicit FunctionBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -3783,8 +3933,14 @@ inline ::flatbuffers::Offset<Function> CreateFunction(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::ValueInfo>>> value_info = 0,
     ::flatbuffers::Offset<::flatbuffers::String> doc_string = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> attribute_names = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> attribute_names = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> graph_name = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::TensorAnnotation>>> quantization_annotation = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>>> initializer = 0) {
   FunctionBuilder builder_(_fbb);
+  builder_.add_initializer(initializer);
+  builder_.add_quantization_annotation(quantization_annotation);
+  builder_.add_graph_name(graph_name);
   builder_.add_attribute_names(attribute_names);
   builder_.add_metadata_props(metadata_props);
   builder_.add_doc_string(doc_string);
@@ -3818,7 +3974,10 @@ inline ::flatbuffers::Offset<Function> CreateFunctionDirect(
     const std::vector<::flatbuffers::Offset<onnx::ValueInfo>> *value_info = nullptr,
     const char *doc_string = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr,
-    const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *attribute_names = nullptr) {
+    const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *attribute_names = nullptr,
+    const char *graph_name = nullptr,
+    const std::vector<::flatbuffers::Offset<onnx::TensorAnnotation>> *quantization_annotation = nullptr,
+    const std::vector<::flatbuffers::Offset<onnx::Tensor>> *initializer = nullptr) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto domain__ = domain ? _fbb.CreateString(domain) : 0;
   auto overload__ = overload ? _fbb.CreateString(overload) : 0;
@@ -3831,6 +3990,9 @@ inline ::flatbuffers::Offset<Function> CreateFunctionDirect(
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
   auto metadata_props__ = metadata_props ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*metadata_props) : 0;
   auto attribute_names__ = attribute_names ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*attribute_names) : 0;
+  auto graph_name__ = graph_name ? _fbb.CreateString(graph_name) : 0;
+  auto quantization_annotation__ = quantization_annotation ? _fbb.CreateVector<::flatbuffers::Offset<onnx::TensorAnnotation>>(*quantization_annotation) : 0;
+  auto initializer__ = initializer ? _fbb.CreateVector<::flatbuffers::Offset<onnx::Tensor>>(*initializer) : 0;
   return onnx::CreateFunction(
       _fbb,
       name__,
@@ -3844,7 +4006,10 @@ inline ::flatbuffers::Offset<Function> CreateFunctionDirect(
       value_info__,
       doc_string__,
       metadata_props__,
-      attribute_names__);
+      attribute_names__,
+      graph_name__,
+      quantization_annotation__,
+      initializer__);
 }
 
 struct Model FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -4496,7 +4661,8 @@ inline const ::flatbuffers::TypeTable *AttributeTypeTable() {
     { ::flatbuffers::ET_SEQUENCE, 1, 1 },
     { ::flatbuffers::ET_SEQUENCE, 1, 2 },
     { ::flatbuffers::ET_SEQUENCE, 1, 3 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 4 }
+    { ::flatbuffers::ET_SEQUENCE, 1, 4 },
+    { ::flatbuffers::ET_BOOL, 0, -1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::AttributeTypeTypeTable,
@@ -4523,10 +4689,11 @@ inline const ::flatbuffers::TypeTable *AttributeTypeTable() {
     "tensors",
     "graphs",
     "sparse_tensors",
-    "types"
+    "types",
+    "value_is_none"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 18, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 19, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -4714,7 +4881,9 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     { ::flatbuffers::ET_INT, 1, -1 },
     { ::flatbuffers::ET_LONG, 1, -1 },
     { ::flatbuffers::ET_DOUBLE, 1, -1 },
-    { ::flatbuffers::ET_ULONG, 1, -1 }
+    { ::flatbuffers::ET_ULONG, 1, -1 },
+    { ::flatbuffers::ET_STRING, 0, -1 },
+    { ::flatbuffers::ET_BOOL, 0, -1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::DataTypeTypeTable,
@@ -4737,10 +4906,12 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     "int32_data",
     "int64_data",
     "double_data",
-    "uint64_data"
+    "uint64_data",
+    "ir_original_name",
+    "ir_original_name_is_none"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 15, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 17, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -4838,18 +5009,21 @@ inline const ::flatbuffers::TypeTable *TypeInfoTypeTable() {
   static const ::flatbuffers::TypeCode type_codes[] = {
     { ::flatbuffers::ET_UTYPE, 0, 0 },
     { ::flatbuffers::ET_SEQUENCE, 0, 0 },
-    { ::flatbuffers::ET_STRING, 0, -1 }
+    { ::flatbuffers::ET_STRING, 0, -1 },
+    { ::flatbuffers::ET_SEQUENCE, 0, 1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
-    onnx::ValueTypeTypeTable
+    onnx::ValueTypeTypeTable,
+    onnx::ShapeTypeTable
   };
   static const char * const names[] = {
     "value_type",
     "value",
-    "denotation"
+    "denotation",
+    "shape"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 3, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 4, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -4963,20 +5137,23 @@ inline const ::flatbuffers::TypeTable *ValueInfoTypeTable() {
     { ::flatbuffers::ET_STRING, 0, -1 },
     { ::flatbuffers::ET_SEQUENCE, 0, 0 },
     { ::flatbuffers::ET_STRING, 0, -1 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 1 }
+    { ::flatbuffers::ET_SEQUENCE, 1, 1 },
+    { ::flatbuffers::ET_SEQUENCE, 0, 2 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::TypeInfoTypeTable,
-    onnx::StringStringEntryTypeTable
+    onnx::StringStringEntryTypeTable,
+    onnx::TensorTypeTable
   };
   static const char * const names[] = {
     "name",
     "type",
     "doc_string",
-    "metadata_props"
+    "metadata_props",
+    "const_value"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 4, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 5, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -4992,7 +5169,8 @@ inline const ::flatbuffers::TypeTable *NodeTypeTable() {
     { ::flatbuffers::ET_SEQUENCE, 1, 0 },
     { ::flatbuffers::ET_SEQUENCE, 1, 1 },
     { ::flatbuffers::ET_STRING, 0, -1 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 2 }
+    { ::flatbuffers::ET_SEQUENCE, 1, 2 },
+    { ::flatbuffers::ET_LONG, 0, -1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::AttributeTypeTable,
@@ -5009,10 +5187,11 @@ inline const ::flatbuffers::TypeTable *NodeTypeTable() {
     "attribute",
     "device_configurations",
     "doc_string",
-    "metadata_props"
+    "metadata_props",
+    "version"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 10, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 11, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -5028,7 +5207,8 @@ inline const ::flatbuffers::TypeTable *GraphTypeTable() {
     { ::flatbuffers::ET_SEQUENCE, 1, 3 },
     { ::flatbuffers::ET_SEQUENCE, 1, 4 },
     { ::flatbuffers::ET_STRING, 0, -1 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 5 }
+    { ::flatbuffers::ET_SEQUENCE, 1, 5 },
+    { ::flatbuffers::ET_SEQUENCE, 1, 6 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::NodeTypeTable,
@@ -5036,7 +5216,8 @@ inline const ::flatbuffers::TypeTable *GraphTypeTable() {
     onnx::SparseTensorTypeTable,
     onnx::ValueInfoTypeTable,
     onnx::TensorAnnotationTypeTable,
-    onnx::StringStringEntryTypeTable
+    onnx::StringStringEntryTypeTable,
+    onnx::OperatorSetIdTypeTable
   };
   static const char * const names[] = {
     "name",
@@ -5048,10 +5229,11 @@ inline const ::flatbuffers::TypeTable *GraphTypeTable() {
     "value_info",
     "quantization_annotation",
     "doc_string",
-    "metadata_props"
+    "metadata_props",
+    "opset_import"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 10, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 11, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
@@ -5069,14 +5251,19 @@ inline const ::flatbuffers::TypeTable *FunctionTypeTable() {
     { ::flatbuffers::ET_SEQUENCE, 1, 3 },
     { ::flatbuffers::ET_STRING, 0, -1 },
     { ::flatbuffers::ET_SEQUENCE, 1, 4 },
-    { ::flatbuffers::ET_STRING, 1, -1 }
+    { ::flatbuffers::ET_STRING, 1, -1 },
+    { ::flatbuffers::ET_STRING, 0, -1 },
+    { ::flatbuffers::ET_SEQUENCE, 1, 5 },
+    { ::flatbuffers::ET_SEQUENCE, 1, 6 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::OperatorSetIdTypeTable,
     onnx::AttributeTypeTable,
     onnx::NodeTypeTable,
     onnx::ValueInfoTypeTable,
-    onnx::StringStringEntryTypeTable
+    onnx::StringStringEntryTypeTable,
+    onnx::TensorAnnotationTypeTable,
+    onnx::TensorTypeTable
   };
   static const char * const names[] = {
     "name",
@@ -5090,10 +5277,13 @@ inline const ::flatbuffers::TypeTable *FunctionTypeTable() {
     "value_info",
     "doc_string",
     "metadata_props",
-    "attribute_names"
+    "attribute_names",
+    "graph_name",
+    "quantization_annotation",
+    "initializer"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 12, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 15, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }

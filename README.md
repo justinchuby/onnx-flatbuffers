@@ -21,18 +21,11 @@ raw_weights = fb.tensor_data(table.Graph().Initializer(0))
 [`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with root `Model` and identifier
 `OFB2`, not an embedded ONNX protobuf.
 
-Use `save_proto`/`load_proto` or `serialize_proto`/`deserialize_proto` to
-round-trip an ONNX `ModelProto` directly. This path preserves fields in the
-pinned proto, including typed tensor payloads, external-data entries, sparse
-tensors, type information, and device configuration, without passing through
-`onnx-ir`. Unknown protobuf wire fields outside the pinned schema are not
-preserved. Reading a proto copies raw weight bytes into protobuf; use `load`
-or `open_model` for zero-copy access.
-
 `open_model` maps the file read-only and reads tables on demand. Individual
 string accesses allocate bytes; raw tensor vector access exposes a NumPy view.
-`load` constructs a normal editable Python IR graph, including a temporary
-protobuf representation of graph metadata. Embedded byte-addressable numeric
+`load` constructs an editable Python IR graph directly from the FlatBuffers
+tables, without creating an ONNX protobuf or using the IR proto serde.
+Embedded byte-addressable numeric
 weights (initializers and tensor attributes, including inside subgraphs and
 functions) are read-only NumPy views of the same mapping, not protobuf copies.
 The mapping stays alive with the table or any surviving tensor/array view,
@@ -58,26 +51,19 @@ container. Use `tensor_data` to read weights from a mapped table in Python.
 For large buffers, C++ callers using the generated verifier must set
 `flatbuffers::Verifier::Options::max_size` greater than the file size.
 
-String tensors and packed sub-byte tensors materialize on the IR path (packed
-bytes can still be accessed without copying through `open_model`). External
+String tensors materialize on the IR path. Packed sub-byte tensors retain a
+zero-copy `numpy_packed()` view; `numpy()` unpacks their values. External
 tensor locations, offsets, and lengths are preserved without embedding or
 copying sidecar files. `load` resolves relative sidecar locations against the
 model file's directory; pass `base_dir` to `deserialize` for in-memory data.
-Keep the same relative sidecar layout when moving models. Training graphs
-are available through the proto API but cannot be loaded as IR. For sparse
-or segmented initializers, sparse tensor attributes, and map or opaque
-types, the IR loader retains the original fields in model metadata and
-re-emits them when saving. Sparse and segmented initializers without a
-matching graph input appear as temporary inputs in IR; neither their numeric
-values nor unsupported types become native IR objects. Keep the model's
-preservation metadata and the owning values/nodes when editing such models.
-The round trip targets ONNX model semantics, not Python-only IR state such as
-arbitrary `meta` entries, per-node operator version overrides, or a function's
-internal graph name. ONNX op versions are carried by opset imports; ONNX
-quantization annotations are serialized even though `onnx-ir` stores them in
-`meta`. Upstream [serde](https://github.com/onnx/ir-py/blob/7c31e12fb31a852e1746f66dc2db5cff905a8ec5/src/onnx_ir/serde.py)
-normalizes some protobuf presence and omits metadata disallowed by the model IR
-version, such as device configurations before IR 11.
+Keep the same relative sidecar layout when moving models. The IR codec does
+not expose proto-only state such as training graphs, sparse initializers,
+segmented tensors, map/opaque types, or extra external-data keys not stored
+by `onnx_ir.ExternalTensor`. Sparse tensor attributes use the public
+`SparseTensorProtocol`. Arbitrary Python `meta` entries are not serialized;
+ONNX quantization annotations are.
+The schema includes protobuf-derived fields beyond those the IR codec can
+materialize.
 The Python bindings do not verify the full FlatBuffer; open only trusted files.
 
 Run the property tests with `python -m pytest` after installing `.[test]`.

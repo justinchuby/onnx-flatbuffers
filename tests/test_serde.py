@@ -95,16 +95,20 @@ def test_mapped_graph_and_tensor_views(tmp_path):
     assert owner() is None
 
 
-def test_binary_strings_and_packed_weights():
+def test_binary_strings_and_packed_weights(tmp_path):
     payload = [b"\xff\x00", b"hello"]
     strings = TensorProto(name="strings", data_type=TensorProto.STRING, dims=[2], string_data=payload)
     packed = helper.make_tensor("packed", TensorProto.UINT4, [3], [1, 2, 15])
     empty = numpy_helper.from_array(np.empty((0, 2), dtype=np.float64), "empty")
     model = helper.make_model(helper.make_graph([], "g", [], [], [strings, packed, empty]))
-    loaded = fb.deserialize(fb.serialize(ir.serde.deserialize_model(model)))
+    path = tmp_path / "packed.onnx2"
+    fb.save(ir.serde.deserialize_model(model), path)
+    loaded = fb.load(path)
     initializers = loaded.graph.initializers
     assert list(initializers["strings"].const_value.string_data()) == payload
-    np.testing.assert_array_equal(initializers["packed"].const_value.numpy(), [1, 2, 15])
+    packed_tensor = initializers["packed"].const_value
+    np.testing.assert_array_equal(packed_tensor.numpy(), [1, 2, 15])
+    assert isinstance(_mapping(packed_tensor.numpy_packed()), mmap.mmap)
     assert initializers["empty"].const_value.numpy().shape == (0, 2)
 
 
@@ -133,23 +137,31 @@ def test_function_input_value_info_and_zero_model_version():
         name="x", type=ir.TensorType(ir.DataType.FLOAT), shape=ir.Shape(["batch"]),
         doc_string="function input", metadata_props={"key": "value"},
     )
-    node = ir.Node("", "Identity", [value], outputs=[ir.Value(name="y")])
+    node = ir.Node("", "Identity", [value], [ir.RefAttr("ref", "required", ir.AttributeType.INT)],
+                   outputs=[ir.Value(name="y")])
     function = ir.Function(
-        domain="test", name="Identity", overload="", attributes=[],
-        graph=ir.Graph([value], node.outputs, nodes=[node], opset_imports={"": 23}),
+        domain="test", name="Identity", overload="",
+        attributes=[ir.Attr("required", ir.AttributeType.INT, None, doc_string="required attribute")],
+        graph=ir.Graph([value], node.outputs, nodes=[node], opset_imports={"": 23}, name="function body"),
     )
     model = ir.Model(
         ir.Graph([], [], nodes=[], opset_imports={"": 23}),
         ir_version=11, model_version=0, functions=[function],
     )
     loaded = fb.deserialize(fb.serialize(model))
-    result = loaded.functions[("test", "Identity", "")].inputs[0]
+    decoded = loaded.functions[("test", "Identity", "")]
+    result = decoded.inputs[0]
     assert loaded.model_version == 0
     assert result.dtype == ir.DataType.FLOAT
     assert str(result.shape[0]) == "batch"
     assert result.doc_string == "function input"
     assert result.metadata_props == {"key": "value"}
-    assert loaded.functions[("test", "Identity", "")].graph.node(0).inputs[0] is result
+    assert decoded.graph.node(0).inputs[0] is result
+    assert decoded.graph.node(0).attributes["ref"].ref_attr_name == "required"
+    assert decoded.attributes["required"].type == ir.AttributeType.INT
+    assert decoded.attributes["required"].value is None
+    assert decoded.attributes["required"].doc_string == "required attribute"
+    assert decoded.graph.name == "function body"
 
 
 def test_reject_non_model(tmp_path):
@@ -196,42 +208,6 @@ def test_external_tensor_round_trip(tmp_path):
         assert default.numpy() == 42
 
 
-def test_proto_round_trip_preserves_fields_without_ir_equivalents(tmp_path):
-    proto = onnx.ModelProto(ir_version=12, model_version=0)
-    graph = proto.graph
-    graph.name = "graph"
-    tensor = graph.initializer.add(name="typed", data_type=TensorProto.DOUBLE, dims=[1])
-    tensor.double_data.append(-0.0)
-    tensor.segment.begin = 0
-    tensor.segment.end = 1
-    graph.initializer.add(name="empty", data_type=TensorProto.UINT8, dims=[0], raw_data=b"")
-    graph.initializer.add(name="i32", data_type=TensorProto.INT32, dims=[1], int32_data=[-7])
-    graph.initializer.add(name="u64", data_type=TensorProto.UINT64, dims=[1], uint64_data=[2**64 - 1])
-    graph.initializer.add(name="f32", data_type=TensorProto.FLOAT, dims=[1], float_data=[1.5])
-    graph.initializer.add(name="i64", data_type=TensorProto.INT64, dims=[1], int64_data=[-8])
-    graph.input.add(name="opaque").type.opaque_type.CopyFrom(onnx.TypeProto.Opaque(domain="test", name="data"))
-    graph.input.add(name="map").type.map_type.CopyFrom(
-        onnx.TypeProto.Map(key_type=TensorProto.STRING, value_type=helper.make_tensor_type_proto(TensorProto.FLOAT, []))
-    )
-    external = graph.initializer.add(name="sidecar", data_type=TensorProto.FLOAT, dims=[1], data_location=TensorProto.EXTERNAL)
-    external.external_data.add(key="location", value="weights.bin")
-    external.external_data.add(key="checksum", value="opaque-checksum")
-    function = proto.functions.add(domain="test", name="WithDefaults", attribute=["required", "default"])
-    function.attribute_proto.add(name="default", type=onnx.AttributeProto.INT, i=0)
-    proto.configuration.add(name="cluster", num_devices=2, device=["cpu0", "cpu1"])
-    node = graph.node.add(op_type="Identity", input=["typed"], output=["output"])
-    sharding = node.device_configurations.add(configuration_id="cluster", pipeline_stage=0).sharding_spec.add(
-        tensor_name="typed", device=[0, 1]
-    )
-    sharding.index_to_device_group_map.add(key=0, value=[0, 1])
-    sharding.sharded_dim.add(axis=0).simple_sharding.add(dim_value=0, num_shards=2)
-    sharding.sharded_dim.add(axis=1).simple_sharding.add(dim_param="batch", num_shards=2)
-    path = tmp_path / "proto.onnx2"
-    fb.save_proto(proto, path)
-    assert fb.load_proto(path) == proto
-    assert fb.deserialize_proto(fb.serialize_proto(proto)) == proto
-
-
 def test_ir_multi_device_configuration_round_trip():
     value = numpy_helper.from_array(np.array([7, 9], dtype=np.float32), "weight")
     node = helper.make_node("Identity", ["weight"], ["result"])
@@ -243,45 +219,54 @@ def test_ir_multi_device_configuration_round_trip():
     spec = node_config.sharding_spec.add(tensor_name="weight", device=[0, 1])
     spec.index_to_device_group_map.add(key=0, value=[0, 1])
     spec.sharded_dim.add(axis=0).simple_sharding.add(dim_value=2, num_shards=2)
-    model = fb.deserialize(fb.serialize_proto(proto))
+    model = fb.deserialize(fb.serialize(ir.serde.deserialize_model(proto)))
     assert model.graph.node(0).device_configurations[0].configuration is model.device_configurations[0]
-    rebuilt = fb.deserialize_proto(fb.serialize(model))
+    assert model.graph.node(0).device_configurations[0].sharding_specs[0].value is model.graph.initializers["weight"]
+    rebuilt = ir.serde.serialize_model(model)
     assert rebuilt.configuration == proto.configuration
     assert rebuilt.graph.node[0].device_configurations == [node_config]
 
 
-def test_ir_reemits_external_data_extensions():
-    tensor = TensorProto(name="weight", data_type=TensorProto.UINT8, dims=[1], data_location=TensorProto.EXTERNAL)
-    tensor.external_data.add(key="location", value="weights.bin")
-    tensor.external_data.add(key="checksum", value="checksum")
-    proto = helper.make_model(helper.make_graph([], "g", [], [], [tensor]))
-    loaded = fb.deserialize(fb.serialize_proto(proto))
-    assert fb.deserialize_proto(fb.serialize(loaded)).graph.initializer[0] == tensor
+def test_direct_codec_without_proto(monkeypatch, tmp_path):
+    from types import SimpleNamespace
 
+    def fail(*args, **kwargs):
+        pytest.fail("Direct codec touched protobuf or ONNX IR proto serde.")
 
-def test_ir_reemits_sparse_and_unrepresented_types():
-    tensor = numpy_helper.from_array(np.array([7], dtype=np.float32), "sparse")
-    indices = numpy_helper.from_array(np.array([0], dtype=np.int64))
-    sparse = helper.make_sparse_tensor(tensor, indices, [2])
-    node = helper.make_node("Identity", ["sparse"], ["result"])
-    out = helper.make_tensor_value_info("result", TensorProto.FLOAT, [2])
-    opaque = onnx.ValueInfoProto(name="unrepresented")
-    opaque.type.opaque_type.domain = "test"
-    opaque.type.opaque_type.name = "opaque"
-    graph = helper.make_graph([node], "g", [opaque], [out], sparse_initializer=[sparse])
-    segmented = graph.initializer.add(name="segmented", data_type=TensorProto.UINT8, dims=[2], raw_data=b"\x07")
-    segmented.segment.begin = 0
-    segmented.segment.end = 1
-    graph.node[0].attribute.add(name="custom_sparse", type=onnx.AttributeProto.SPARSE_TENSOR).sparse_tensor.CopyFrom(sparse)
-    proto = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 23)])
-    loaded = fb.deserialize(fb.serialize_proto(proto))
-    loaded.producer_name = "updated"
-    result = fb.deserialize_proto(fb.serialize(loaded))
-    assert result.producer_name == "updated"
-    assert result.graph.sparse_initializer == graph.sparse_initializer
-    assert result.graph.initializer == graph.initializer
-    assert result.graph.input[0].type == opaque.type
-    assert result.graph.node[0].attribute == graph.node[0].attribute
+    for name in ("serialize_model", "deserialize_model", "serialize_tensor", "deserialize_tensor"):
+        monkeypatch.setattr(ir.serde, name, fail)
+    monkeypatch.setattr(onnx, "ModelProto", fail)
+
+    weight = ir.Value(name="weight", shape=ir.Shape([2]), const_value=ir.Tensor(np.arange(2, dtype=np.float32)))
+    weight.meta["quant_parameter_tensor_names"] = {"SCALE_TENSOR": "scale"}
+    branch_node = ir.Node("", "Identity", [weight], outputs=[ir.Value(name="branch_out")])
+    branch = ir.Graph([], branch_node.outputs, nodes=[branch_node], opset_imports={"nested": 2}, name="branch")
+    sparse = SimpleNamespace(values=ir.Tensor(np.array([7], dtype=np.int8)), indices=ir.Tensor(np.array([0])), dims=(2,))
+    node = ir.Node(
+        "test", "Custom", [weight, None],
+        [ir.AttrGraph("branch", branch), ir.AttrSparseTensor("sparse", sparse)],
+        outputs=[ir.Value(name="out")], version=7,
+    )
+    node.outputs[0].const_value = ir.Tensor(np.array(4, dtype=np.int64))
+    model = ir.Model(
+        ir.Graph([], node.outputs, nodes=[node], initializers=[weight], opset_imports={"test": 7}),
+        ir_version=12,
+    )
+    path = tmp_path / "direct.onnx2"
+    fb.save(model, path)
+    for result in (fb.load(path), fb.deserialize(fb.serialize(model))):
+        initial = result.graph.initializers["weight"]
+        decoded = result.graph.node(0)
+        assert decoded.inputs == (initial, None)
+        assert decoded.attributes["branch"].value.node(0).inputs[0] is initial
+        assert decoded.attributes["branch"].value.opset_imports == {"nested": 2}
+        assert decoded.version == 7
+        assert decoded.outputs[0].const_value.numpy() == 4
+        assert initial.type is None and tuple(initial.shape) == (2,)
+        assert initial.const_value.name is None
+        assert initial.meta["quant_parameter_tensor_names"] == {"SCALE_TENSOR": "scale"}
+        np.testing.assert_array_equal(decoded.attributes["sparse"].value.values.numpy(), [7])
+        assert weight.const_value.name is None
 
 
 @st.composite
@@ -319,7 +304,6 @@ def valid_models(draw):
 def test_property_valid_model_round_trip(example):
     proto, expected, initializer = example
     checker.check_model(proto)
-    assert fb.deserialize_proto(fb.serialize_proto(proto)) == proto
     model = ir.serde.deserialize_model(proto)
     loaded = fb.deserialize(fb.serialize(model))
     rebuilt = ir.serde.serialize_model(loaded)

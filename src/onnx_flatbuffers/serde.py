@@ -1,4 +1,4 @@
-"""ONNX IR serialization using the modified ONNX FlatBuffers schema."""
+"""Direct ONNX IR serialization with native FlatBuffers vector64 payloads."""
 
 from __future__ import annotations
 
@@ -8,13 +8,12 @@ import mmap
 import os
 import struct
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 import flatbuffers
 import numpy as np
-import onnx
 import onnx_ir as ir
-from google.protobuf.descriptor import FieldDescriptor as Field
 
 from . import fbs
 
@@ -22,482 +21,405 @@ _IDENTIFIER = b"OFB2"
 _RAW64_SLOT = 6
 _U64 = struct.Struct("<Q")
 _CHUNK_SIZE = 8 * 1024 * 1024
-_SIDECAR = "onnx_flatbuffers.proto_fields"
-_EXTERNAL_DATA = "onnx_flatbuffers.external_data"
-_TABLES = {
-    "onnx.TypeProto": "TypeInfo",
-    "onnx.TensorShapeProto": "Shape",
-    "onnx.TypeProto.Tensor": "TensorType",
-    "onnx.TypeProto.SparseTensor": "SparseTensorType",
-    "onnx.TypeProto.Sequence": "SequenceType",
-    "onnx.TypeProto.Optional": "OptionalType",
-    "onnx.TypeProto.Map": "MapType",
-    "onnx.TypeProto.Opaque": "OpaqueType",
-    "onnx.TensorProto.Segment": "TensorSegment",
+_QUANTIZATION = "quant_parameter_tensor_names"
+_ATTRIBUTE_FIELDS = {
+    ir.AttributeType.FLOAT: "F", ir.AttributeType.INT: "I",
+    ir.AttributeType.STRING: "S", ir.AttributeType.TENSOR: "T",
+    ir.AttributeType.GRAPH: "G", ir.AttributeType.FLOATS: "Floats",
+    ir.AttributeType.INTS: "Ints", ir.AttributeType.STRINGS: "Strings",
+    ir.AttributeType.TENSORS: "Tensors", ir.AttributeType.GRAPHS: "Graphs",
+    ir.AttributeType.SPARSE_TENSOR: "SparseTensor",
+    ir.AttributeType.SPARSE_TENSORS: "SparseTensors",
+    ir.AttributeType.TYPE_PROTO: "Tp", ir.AttributeType.TYPE_PROTOS: "Types",
 }
-_VECTOR_SCALARS = {
-    Field.TYPE_FLOAT: "Float32", Field.TYPE_DOUBLE: "Float64",
-    Field.TYPE_INT32: "Int32", Field.TYPE_INT64: "Int64", Field.TYPE_UINT64: "Uint64",
-}
-# Generated scalar getters return defaults even when a field is absent.
-_SCALAR_SLOTS = {
-    "Attribute": {"Type": 3, "F": 4, "I": 5},
-    "DeviceConfiguration": {"NumDevices": 1},
-    "IntIntListEntry": {"Key": 0},
-    "Model": {"IrVersion": 0, "ModelVersion": 5},
-    "NodeDeviceConfiguration": {"PipelineStage": 2},
-    "OperatorSetId": {"Version": 1},
-    "ShardedDim": {"Axis": 0},
-    "SimpleShardedDim": {"NumShards": 1},
-    "SparseTensorType": {"ElemType": 0},
-    "Tensor": {"DataType": 3, "DataLocation": 8},
-    "TensorSegment": {"Begin": 0, "End": 1},
-    "TensorType": {"ElemType": 0},
-    "MapType": {"KeyType": 0},
-}
-_ATTRIBUTE_PROTO = "onnx.FunctionProto.attribute_proto"
-_ATTRIBUTE_NAMES = "onnx.FunctionProto.attribute"
-_TYPE_TAGS = {
-    name: getattr(fbs.ValueType, name)
-    for name in ("tensor_type", "sparse_tensor_type", "sequence_type", "optional_type", "map_type", "opaque_type")
-}
-_TYPE_FIELDS = {tag: name for name, tag in _TYPE_TAGS.items()}
 
 
-def _table(descriptor):
-    return _TABLES.get(descriptor.full_name, descriptor.name.removesuffix("Proto"))
+@dataclass
+class _SparseTensor:
+    values: ir.TensorProtocol
+    indices: ir.TensorProtocol
+    dims: tuple[int, ...]
 
 
-def _accessor(field):
-    name = field.name
-    if field.full_name == _ATTRIBUTE_PROTO:
-        name = "attribute"
-    elif field.full_name == _ATTRIBUTE_NAMES:
-        name = "attribute_names"
-    elif name == "type_protos":
-        name = "types"
-    return "".join(part.capitalize() for part in name.split("_"))
+def _text(value):
+    return None if value is None else value.decode("utf-8")
 
 
-def _build_table(builder, table, fields):
-    raw64 = fields.pop("RawData64", None)
-    if raw64 is None:
-        getattr(fbs, table + "Start")(builder)
-    else:
-        fbs.TensorStart(builder)
-        # Reserve the native uoffset64 field, then fix it up after streaming the vector.
-        builder.PrependUint64Slot(_RAW64_SLOT, 1, 0)
-        builder.fixups.append((builder.Offset(), raw64))
-    for name, value in fields.items():
-        getattr(fbs, table + "Add" + name)(builder, value)
-    return getattr(fbs, table + "End")(builder)
+def _string(value):
+    try:
+        return value.decode("utf-8")
+    except UnicodeDecodeError:
+        return value
 
 
-def _build_vector(builder, table, name, values, scalar=None):
-    getattr(fbs, table + "Start" + name + "Vector")(builder, len(values))
-    prepend = (
-        builder.PrependUOffsetTRelative if scalar is None else getattr(builder, "Prepend" + scalar)
-    )
-    for value in reversed(values):
-        prepend(value)
-    return builder.EndVector()
+def _vector(table, field):
+    get = getattr(table, field)
+    return tuple(get(index) for index in range(getattr(table, field + "Length")()))
 
 
-def _build_type(builder, proto):
-    name = proto.WhichOneof("value")
-    if name is None:
-        return 0, 0
-    if name not in _TYPE_TAGS:
-        raise ValueError(f"ONNX type {name!r} is not supported by the FlatBuffers schema.")
-    return _TYPE_TAGS[name], _encode(builder, getattr(proto, name))
+def _entries(table, field="MetadataProps"):
+    return {_text(entry.Key()): _text(entry.Value()) for entry in _vector(table, field)}
 
 
-def _encode(builder, proto):
-    table = _table(proto.DESCRIPTOR)
-    fields = {}
-    skip = set()
-    if table == "TypeInfo":
-        tag, value = _build_type(builder, proto)
-        if tag:
-            fields.update(ValueType=tag, Value=value)
-        skip.update(field.name for field in proto.DESCRIPTOR.oneofs_by_name["value"].fields)
-    elif table in ("Dimension", "SimpleShardedDim"):
-        field = "Value" if table == "Dimension" else "Dim"
-        if proto.HasField("dim_value"):
-            fields[field] = _build_table(
-                builder, "DimensionValue", {"DimType": 1, "DimValue": proto.dim_value}
-            )
-        elif proto.HasField("dim_param"):
-            fields[field] = _build_table(
-                builder, "DimensionValue", {"DimType": 2, "DimParam": builder.CreateString(proto.dim_param)}
-            )
-        skip.update(("dim_value", "dim_param"))
-    elif table == "Tensor":
-        if (
-            builder.ir_tokens and len(proto.external_data) == 1
-            and proto.external_data[0].key == "_ofb_payload"
-        ):
-            fields["RawData64"] = int(proto.external_data[0].value)
-            skip.update(("external_data", "data_location"))
-        elif proto.HasField("raw_data"):
-            fields["RawData64"] = len(builder.payloads)
-            builder.payloads.append(proto.raw_data)
-            skip.add("raw_data")
-
-    for field, value in proto.ListFields():
-        if field.name in skip:
-            continue
-        name = _accessor(field)
-        if not hasattr(fbs, table + "Add" + name):
-            raise ValueError(f"ONNX field {field.full_name} is not supported by the FlatBuffers schema.")
-        if field.is_repeated:
-            if field.type == Field.TYPE_MESSAGE:
-                values = [_encode(builder, item) for item in value]
-            elif field.type in (Field.TYPE_STRING, Field.TYPE_BYTES):
-                values = [builder.CreateString(item) for item in value]
-            else:
-                values = value
-            fields[name] = _build_vector(builder, table, name, values, _VECTOR_SCALARS.get(field.type))
-        elif field.type == Field.TYPE_MESSAGE:
-            fields[name] = _encode(builder, value)
-        elif field.type in (Field.TYPE_STRING, Field.TYPE_BYTES):
-            fields[name] = builder.CreateString(value)
-        else:
-            fields[name] = value
-    return _build_table(builder, table, fields)
+def _optional_scalar(table, field, slot):
+    return getattr(table, field)() if table._tab.Offset(4 + 2 * slot) else None
 
 
-def _decode_type(table, name, proto, tensors, base_dir):
-    tag = getattr(table, name + "Type")()
-    if not tag:
-        return
-    field = _TYPE_FIELDS.get(tag)
-    if field is None:
-        raise ValueError(f"Unknown FlatBuffers ONNX type tag {tag}.")
-    value = getattr(proto, field)
-    union = getattr(table, name)()
-    if union is None:
-        raise ValueError(f"Missing FlatBuffers ONNX type payload for {field}.")
-    nested = getattr(fbs, _table(value.DESCRIPTOR))()
-    nested.Init(union.Bytes, union.Pos)
-    _decode(nested, value, tensors, base_dir)
+def _payload_view(tensor):
+    if isinstance(tensor, ir.PackedTensor):
+        array = tensor.numpy_packed()
+        if array.flags.c_contiguous:
+            return memoryview(array.reshape(-1))
+    if isinstance(tensor, ir.Tensor) and isinstance(tensor.raw, np.ndarray):
+        array = tensor.raw
+        if array.flags.c_contiguous and tensor.dtype.bitwidth >= 8 and array.dtype == array.dtype.newbyteorder("<"):
+            return memoryview(array.reshape(-1).view(np.uint8))
+    return memoryview(tensor.tobytes())
 
 
-def _decode(table, proto, tensors, base_dir):
-    kind = type(table).__name__
-    proto.SetInParent()
-    if kind == "Model" and table.TrainingInfoLength() and tensors is not None:
-        raise ValueError("onnx-ir does not represent ONNX training graphs; use load_proto instead.")
-    if kind == "TypeInfo":
-        _decode_type(table, "Value", proto, tensors, base_dir)
-    elif kind in ("Dimension", "SimpleShardedDim"):
-        value = table.Value() if kind == "Dimension" else table.Dim()
-        if value is not None:
-            tag = value.DimType()
-            if tag == 1:
-                proto.dim_value = value.DimValue()
-            elif tag == 2:
-                proto.dim_param = value.DimParam().decode("utf-8")
-            elif tag:
-                raise ValueError(f"Unknown FlatBuffers ONNX dimension tag {tag}.")
+class _Encoder:
+    def __init__(self):
+        self.builder = flatbuffers.Builder(1024)
+        self.builder.ForceDefaults(True)
+        self.payloads = []
 
-    for field in proto.DESCRIPTOR.fields:
-        name = _accessor(field)
-        read = getattr(table, name, None)
-        if kind in ("Dimension", "SimpleShardedDim") and field.name in ("dim_value", "dim_param"):
-            continue
-        if kind == "TypeInfo" and field.containing_oneof:
-            continue
-        if read is None:
-            continue
-        if field.is_repeated:
-            values = getattr(proto, field.name)
-            for index in range(getattr(table, name + "Length")()):
-                item = read(index)
-                if (
-                    field.full_name == _ATTRIBUTE_PROTO
-                    and not item.Type() and not table.AttributeNamesLength()
-                    and not item._tab.Offset(10)
-                ):
-                    proto.attribute.append(item.Name().decode("utf-8"))
-                elif field.type == Field.TYPE_MESSAGE:
-                    _decode(item, values.add(), tensors, base_dir)
-                else:
-                    values.append(item.decode("utf-8") if field.type == Field.TYPE_STRING else item)
-        elif field.type == Field.TYPE_MESSAGE:
-            if (item := read()) is not None:
-                _decode(item, getattr(proto, field.name), tensors, base_dir)
-        else:
-            slot = _SCALAR_SLOTS.get(kind, {}).get(name)
-            if slot is not None and not table._tab.Offset(4 + 2 * slot):
-                continue
-            value = read()
+    def table(self, kind, *, payload=None, **fields):
+        builder = self.builder
+        getattr(fbs, kind + "Start")(builder)
+        if payload is not None:
+            # Reserve a native uoffset64 field, then fix it up after streaming the vector.
+            builder.PrependUint64Slot(_RAW64_SLOT, 1, 0)
+            self.payloads.append((builder.Offset(), payload))
+        for name, value in fields.items():
             if value is not None:
-                setattr(proto, field.name, value.decode("utf-8") if field.type == Field.TYPE_STRING else value)
+                getattr(fbs, kind + "Add" + name)(builder, value)
+        return getattr(fbs, kind + "End")(builder)
 
-    if kind != "Tensor":
-        return
-    has_raw = bool(table._tab.Offset(4 + 2 * _RAW64_SLOT))
-    if tensors is None:
-        if has_raw:
-            proto.raw_data = tensor_data(table).tobytes()
-        return
-    if has_raw and proto.HasField("segment"):
-        proto.raw_data = tensor_data(table).tobytes()
-        return
-    if proto.data_location == onnx.TensorProto.EXTERNAL:
-        if table._tab.Offset(4 + 2 * _RAW64_SLOT) or proto.string_data:
-            raise ValueError(f"External tensor {proto.name!r} also contains embedded data.")
-        if not any(entry.key == "location" and entry.value for entry in proto.external_data):
-            raise ValueError(f"External tensor {proto.name!r} is missing its sidecar location.")
-        tensor = ir.serde.deserialize_tensor(proto, base_path=base_dir)
-        tensor.meta[_EXTERNAL_DATA] = tuple(
-            (entry.key, entry.value) for entry in proto.external_data
-            if entry.key not in {"location", "offset", "length"}
-        )
-        tensors.append(tensor)
-    elif proto.external_data:
-        raise ValueError(f"Tensor {proto.name!r} has external data without EXTERNAL data location.")
-    elif proto.data_type != onnx.TensorProto.STRING and has_raw and not proto.HasField("segment"):
-        raw = tensor_data(table)
-        dtype = ir.DataType(proto.data_type)
-        dims = tuple(proto.dims)
-        if any(dim < 0 for dim in dims) or raw.size != (math.prod(dims) * dtype.bitwidth + 7) // 8:
-            raise ValueError(f"Tensor {proto.name!r} has invalid dimensions or embedded byte length.")
-        if dtype.bitwidth < 8:
-            # ONNX stores sub-byte values packed; NumPy uses one byte per element.
-            proto.raw_data = raw.tobytes()
-            return
-        array = raw.view(np.dtype(dtype.numpy()).newbyteorder("<")).reshape(dims)
-        array.setflags(write=False)
-        tensors.append(
-            ir.Tensor(
-                array, dtype, name=proto.name if proto.HasField("name") else None,
-                doc_string=proto.doc_string if proto.HasField("doc_string") else None,
-                metadata_props={entry.key: entry.value for entry in proto.metadata_props},
-            )
-        )
-    else:
-        return
-    # Use a temporary reference for every out-of-protobuf tensor.
-    proto.ClearField("external_data")
-    proto.data_location = onnx.TensorProto.EXTERNAL
-    proto.external_data.add(key="location", value=str(len(tensors) - 1))
+    def string(self, value):
+        return None if value is None else self.builder.CreateString(value)
 
+    def vector(self, kind, field, values, scalar=None):
+        values = tuple(values)
+        if not values:
+            return None
+        builder = self.builder
+        getattr(fbs, kind + "Start" + field + "Vector")(builder, len(values))
+        prepend = builder.PrependUOffsetTRelative if scalar is None else getattr(builder, "Prepend" + scalar)
+        for value in reversed(values):
+            prepend(value)
+        return builder.EndVector()
 
-def _transform_tensors(model, transform):
-    def attributes(attrs):
-        for name, attr in attrs.items():
-            if attr.is_ref():
-                continue
-            if attr.type == ir.AttributeType.TENSOR:
-                value = transform(attr.value)
-            elif attr.type == ir.AttributeType.TENSORS:
-                value = tuple(transform(tensor) for tensor in attr.value)
-            elif attr.type == ir.AttributeType.GRAPH:
-                graph(attr.value)
-                continue
-            elif attr.type == ir.AttributeType.GRAPHS:
-                for subgraph in attr.value:
-                    graph(subgraph)
-                continue
+    def strings(self, kind, field, values):
+        return self.vector(kind, field, (self.string(value) for value in values))
+
+    def entries(self, kind, field, entries):
+        return self.vector(kind, field, (
+            self.table("StringStringEntry", Key=self.string(key), Value=self.string(value))
+            for key, value in entries.items()
+        ))
+
+    def metadata(self, kind, value):
+        return self.entries(kind, "MetadataProps", value.metadata_props)
+
+    def opsets(self, kind, value):
+        return self.vector(kind, "OpsetImport", (
+            self.table("OperatorSetId", Domain=self.string(domain), Version=version)
+            for domain, version in value.items()
+        ))
+
+    def dimension(self, dim):
+        if isinstance(dim, int):
+            return self.table("DimensionValue", DimType=fbs.DimensionValueType.VALUE, DimValue=dim)
+        value = dim.value
+        if value is None:
+            return None
+        return self.table("DimensionValue", DimType=fbs.DimensionValueType.PARAM, DimParam=self.string(str(value)))
+
+    def shape(self, shape):
+        if shape is None:
+            return None
+        return self.table("Shape", Dim=self.vector("Shape", "Dim", (
+            self.table("Dimension", Value=self.dimension(dim), Denotation=self.string(shape.get_denotation(index)))
+            for index, dim in enumerate(shape)
+        )))
+
+    def type_info(self, type_, shape=None):
+        if type_ is None:
+            return None if shape is None else self.table("TypeInfo", Shape=self.shape(shape))
+        if isinstance(type_, (ir.TensorType, ir.SparseTensorType)):
+            if isinstance(type_, ir.SparseTensorType):
+                kind, tag = "SparseTensorType", fbs.ValueType.sparse_tensor_type
             else:
-                continue
-            attrs[name] = ir.Attr(name, attr.type, value, doc_string=attr.doc_string)
-
-    def graph(g):
-        for value in g.initializers.values():
-            value.const_value = transform(value.const_value)
-        for node in g:
-            attributes(node.attributes)
-
-    graph(model.graph)
-    for function in model.functions.values():
-        graph(function.graph)
-        attributes(function.attributes)
-
-
-def _prepare_ir_sidecar(proto, tensors):
-    """Keep unsupported ONNX fields out of ir-py without losing them on save."""
-    patches = []
-
-    def unsupported_type(type_proto):
-        kind = type_proto.WhichOneof("value")
-        if kind in ("map_type", "opaque_type"):
-            return True
-        if kind in ("sequence_type", "optional_type"):
-            return unsupported_type(getattr(type_proto, kind).elem_type)
-        return False
-
-    def snapshot(message):
-        result = type(message)()
-        result.CopyFrom(message)
-
-        def restore(current):
-            if isinstance(current, onnx.TensorProto) and current.data_location == onnx.TensorProto.EXTERNAL:
-                location = next(entry.value for entry in current.external_data if entry.key == "location")
-                current.CopyFrom(_tensor_proto(tensors[int(location)]))
-                return
-            for field, value in current.ListFields():
-                if field.type == Field.TYPE_MESSAGE:
-                    for child in value if field.is_repeated else (value,):
-                        restore(child)
-
-        restore(result)
-        return result
-
-    def visit(message, path):
-        if isinstance(message, onnx.GraphProto):
-            declared = {value.name for value in message.input}
-            unsupported = [
-                (sparse.values.name, sparse.values.data_type, sparse.dims, "sparse_tensor_type")
-                for sparse in message.sparse_initializer
-            ]
-            unsupported.extend(
-                (tensor.name, tensor.data_type, tensor.dims, "tensor_type")
-                for tensor in message.initializer if tensor.HasField("segment")
-            )
-            for name, dtype, dims, kind in unsupported:
-                if name not in declared:
-                    placeholder = message.input.add(name=name)
-                    type_ = getattr(placeholder.type, kind)
-                    type_.elem_type = dtype
-                    type_.shape.SetInParent()
-                    for dim in dims:
-                        type_.shape.dim.add(dim_value=dim)
-                    patches.append((path, "input", 0, snapshot(placeholder), None))
-                    declared.add(name)
-        for field, value in message.ListFields():
-            if field.type != Field.TYPE_MESSAGE:
-                continue
-            if not field.is_repeated:
-                visit(value, (*path, (field.name, None, None)))
-                continue
-            removed = []
-            for index, item in enumerate(value):
-                if field.name == "sparse_initializer" or (
-                    isinstance(item, onnx.TensorProto) and item.HasField("segment")
-                ) or (
-                    isinstance(item, onnx.AttributeProto)
-                    and (
-                        item.type in (onnx.AttributeProto.SPARSE_TENSOR, onnx.AttributeProto.SPARSE_TENSORS)
-                        or (item.HasField("t") and item.t.HasField("segment"))
-                        or any(tensor.HasField("segment") for tensor in item.tensors)
-                        or (item.HasField("tp") and unsupported_type(item.tp))
-                        or any(unsupported_type(type_) for type_ in item.type_protos)
-                    )
-                ) or (
-                    isinstance(item, onnx.ValueInfoProto)
-                    and item.HasField("type") and unsupported_type(item.type)
-                    and field.name == "value_info"
-                ):
-                    removed.append((index, snapshot(item)))
-                    continue
-                if isinstance(item, onnx.ValueInfoProto) and item.HasField("type") and unsupported_type(item.type):
-                    patches.append((path, field.name, index, snapshot(item), True))
-                    item.ClearField("type")
-                else:
-                    visit(item, (*path, (field.name, index - len(removed), _proto_identity(item))))
-            for index, item in reversed(removed):
-                del value[index]
-            patches.extend((path, field.name, index, item, False) for index, item in removed)
-
-    visit(proto, ())
-    return patches
-
-
-def _proto_identity(message):
-    identity = tuple(
-        (name, getattr(message, name))
-        for name in ("name", "domain", "overload", "op_type")
-        if name in message.DESCRIPTOR.fields_by_name
-    )
-    if isinstance(message, onnx.NodeProto):
-        identity += (("output", tuple(message.output)),)
-    return identity
-
-
-def _apply_ir_sidecar(proto, patches):
-    for path, field, index, item, replace_type in sorted(patches, key=lambda patch: -len(patch[0])):
-        parent = proto
-        for child_field, child_index, identity in path:
-            child = getattr(parent, child_field)
-            if child_index is None:
-                parent = child
-                continue
-            if child_index < len(child) and _proto_identity(child[child_index]) == identity:
-                parent = child[child_index]
-                continue
-            matches = [entry for entry in child if _proto_identity(entry) == identity]
-            if len(matches) != 1:
-                raise ValueError(f"Cannot restore preserved ONNX field {field!r}: its original owner changed.")
-            parent = matches[0]
-        target = getattr(parent, field)
-        if replace_type is None:
-            for index, value in enumerate(target):
-                if value.name == item.name:
-                    del target[index]
-                    break
-        elif replace_type:
-            matching = next((entry for entry in target if entry.name == item.name), None)
-            if matching is None:
-                raise ValueError(f"Cannot restore preserved ONNX type for removed value {item.name!r}.")
-            if not matching.HasField("type"):
-                matching.type.CopyFrom(item.type)
+                kind, tag = "TensorType", fbs.ValueType.tensor_type
+            payload = self.table(kind, ElemType=type_.dtype.value, Shape=self.shape(shape))
+        elif isinstance(type_, (ir.SequenceType, ir.OptionalType)):
+            if isinstance(type_, ir.SequenceType):
+                kind, tag = "SequenceType", fbs.ValueType.sequence_type
+            else:
+                kind, tag = "OptionalType", fbs.ValueType.optional_type
+            payload = self.table(kind, ElemType=self.type_info(type_.elem_type, shape))
         else:
-            name = getattr(item, "name", None)
-            if name and any(getattr(entry, "name", None) == name for entry in target):
-                raise ValueError(f"Cannot restore preserved ONNX field {field!r}: duplicate name {name!r}.")
-            target.insert(min(index, len(target)), item)
+            raise ValueError(f"ONNX IR type {type(type_).__name__} has no FlatBuffers encoding.")
+        return self.table("TypeInfo", ValueType=tag, Value=payload, Denotation=self.string(type_.denotation))
+
+    def tensor(self, tensor, *, name=None):
+        fields = {
+            "Name": self.string(tensor.name if name is None else name),
+            "DocString": self.string(tensor.doc_string),
+            "Dims": self.vector("Tensor", "Dims", tensor.shape.numpy(), "Int64"),
+            "DataType": tensor.dtype.value,
+            "MetadataProps": self.metadata("Tensor", tensor),
+        }
+        if name is not None and name != tensor.name:
+            fields["IrOriginalName"] = self.string(tensor.name)
+            fields["IrOriginalNameIsNone"] = tensor.name is None
+        payload = None
+        if isinstance(tensor, ir.ExternalTensor):
+            entries = {"location": os.fspath(tensor.location)}
+            for key in ("offset", "length"):
+                if (value := getattr(tensor, key)) is not None:
+                    entries[key] = str(value)
+            fields.update(DataLocation=fbs.TensorDataLocation.EXTERNAL,
+                          ExternalData=self.entries("Tensor", "ExternalData", entries))
+        elif tensor.dtype == ir.DataType.STRING:
+            if not isinstance(tensor, ir.StringTensor):
+                raise ValueError(f"String tensor {tensor.name!r} must be an onnx_ir.StringTensor.")
+            fields["StringData"] = self.strings("Tensor", "StringData", tensor.string_data())
+        else:
+            payload = tensor
+        return self.table("Tensor", payload=payload, **fields)
+
+    def sparse_tensor(self, tensor):
+        return self.table("SparseTensor", Values=self.tensor(tensor.values), Indices=self.tensor(tensor.indices),
+                          Dims=self.vector("SparseTensor", "Dims", tensor.dims, "Int64"))
+
+    def attribute(self, attr):
+        fields = {
+            "Name": self.string(attr.name), "DocString": self.string(attr.doc_string),
+            "RefAttrName": self.string(attr.ref_attr_name), "Type": attr.type.value,
+        }
+        value = attr.value
+        tag = attr.type
+        if value is None:
+            fields["ValueIsNone"] = True
+        elif tag == ir.AttributeType.STRING:
+            fields["S"] = self.string(value)
+        elif tag == ir.AttributeType.STRINGS:
+            fields["Strings"] = self.strings("Attribute", "Strings", value)
+        elif tag in (ir.AttributeType.FLOAT, ir.AttributeType.INT):
+            fields[_ATTRIBUTE_FIELDS[tag]] = value
+        elif tag in (ir.AttributeType.FLOATS, ir.AttributeType.INTS):
+            field = _ATTRIBUTE_FIELDS[tag]
+            fields[field] = self.vector("Attribute", field, value, "Float32" if field == "Floats" else "Int64")
+        elif tag in (ir.AttributeType.TYPE_PROTO, ir.AttributeType.TYPE_PROTOS):
+            def encode(item):
+                result = self.type_info(item.type, item.shape)
+                return self.table("TypeInfo") if result is None else result
+
+            if tag == ir.AttributeType.TYPE_PROTO:
+                fields["Tp"] = encode(value)
+            else:
+                fields["Types"] = self.vector("Attribute", "Types", (encode(item) for item in value))
+        else:
+            encoders = {
+                ir.AttributeType.TENSOR: (self.tensor, False), ir.AttributeType.TENSORS: (self.tensor, True),
+                ir.AttributeType.GRAPH: (self.graph, False), ir.AttributeType.GRAPHS: (self.graph, True),
+                ir.AttributeType.SPARSE_TENSOR: (self.sparse_tensor, False),
+                ir.AttributeType.SPARSE_TENSORS: (self.sparse_tensor, True),
+            }
+            if tag not in encoders:
+                raise ValueError(f"Cannot encode ONNX attribute {attr.name!r} of type {tag}.")
+            encode, repeated = encoders[tag]
+            field = _ATTRIBUTE_FIELDS[tag]
+            fields[field] = self.vector("Attribute", field, (encode(item) for item in value)) if repeated else encode(value)
+        return self.table("Attribute", **fields)
+
+    def value_info(self, value):
+        constant = None if value.is_initializer() or value.const_value is None else self.tensor(value.const_value)
+        return self.table("ValueInfo", Name=self.string(_value_name(value)),
+                          Type=self.type_info(value.type, value.shape), DocString=self.string(value.doc_string),
+                          MetadataProps=self.metadata("ValueInfo", value), ConstValue=constant)
+
+    def annotation(self, value, entries):
+        return self.table("TensorAnnotation", TensorName=self.string(_value_name(value)),
+                          QuantParameterTensorNames=self.entries("TensorAnnotation", "QuantParameterTensorNames", entries))
+
+    def model_configuration(self, config):
+        return self.table("DeviceConfiguration", Name=self.string(config.name), NumDevices=config.num_devices,
+                          Device=self.strings("DeviceConfiguration", "Device", config.device_names))
+
+    def node_configuration(self, config):
+        def group(entry):
+            return self.table("IntIntListEntry", Key=entry.key,
+                              Value=self.vector("IntIntListEntry", "Value", entry.value, "Int64"))
+
+        def shard(dim):
+            return self.table("ShardedDim", Axis=dim.axis, SimpleSharding=self.vector("ShardedDim", "SimpleSharding", (
+                self.table("SimpleShardedDim", Dim=self.dimension(entry.dim), NumShards=entry.num_shards)
+                for entry in dim.simple_shardings
+            )))
+
+        return self.table("NodeDeviceConfiguration",
+                          ConfigurationId=self.string(config.configuration.name if config.configuration else None),
+                          PipelineStage=config.pipeline_stage,
+                          ShardingSpec=self.vector("NodeDeviceConfiguration", "ShardingSpec", (
+                              self.table("ShardingSpec", TensorName=self.string(_value_name(spec.value) if spec.value is not None else None),
+                                         Device=self.vector("ShardingSpec", "Device", spec.device, "Int64"),
+                                         IndexToDeviceGroupMap=self.vector("ShardingSpec", "IndexToDeviceGroupMap", map(group, spec.index_to_device_group_map)),
+                                         ShardedDim=self.vector("ShardingSpec", "ShardedDim", map(shard, spec.sharded_dims)))
+                              for spec in config.sharding_specs
+                          )))
+
+    def node(self, node):
+        return self.table(
+            "Node", Name=self.string(node.name), Domain=self.string(node.domain), OpType=self.string(node.op_type),
+            Overload=self.string(node.overload), DocString=self.string(node.doc_string), Version=node.version,
+            Input=self.strings("Node", "Input", ("" if value is None else _value_name(value) for value in node.inputs)),
+            Output=self.strings("Node", "Output", (_value_name(value) for value in node.outputs)),
+            Attribute=self.vector("Node", "Attribute", map(self.attribute, node.attributes.values())),
+            MetadataProps=self.metadata("Node", node),
+            DeviceConfigurations=self.vector("Node", "DeviceConfigurations", map(self.node_configuration, node.device_configurations)),
+        )
+
+    def graph_fields(self, kind, graph, values):
+        return {
+            "Node": self.vector(kind, "Node", map(self.node, graph)),
+            "ValueInfo": self.vector(kind, "ValueInfo", (
+                self.value_info(value) for value in values
+                if value.name and (
+                    value.type is not None or value.shape is not None or value.doc_string is not None or value.metadata_props
+                    or (value.const_value is not None and not value.is_initializer())
+                )
+            )),
+            "QuantizationAnnotation": self.vector(kind, "QuantizationAnnotation", (
+                self.annotation(value, entries)
+                for value in _graph_values(graph)
+                if (entries := value.meta.get(_QUANTIZATION)) is not None
+            )),
+            "DocString": self.string(graph.doc_string), "MetadataProps": self.metadata(kind, graph),
+            "OpsetImport": self.opsets(kind, graph.opset_imports),
+        }
+
+    def graph(self, graph):
+        boundary = set(graph.inputs) | set(graph.outputs)
+        values = (value for value in _graph_values(graph) if value not in boundary)
+        fields = self.graph_fields("Graph", graph, values)
+        return self.table(
+            "Graph", Name=self.string(graph.name), **fields,
+            Input=self.vector("Graph", "Input", map(self.value_info, graph.inputs)),
+            Output=self.vector("Graph", "Output", map(self.value_info, graph.outputs)),
+            Initializer=self.initializers("Graph", graph),
+        )
+
+    def initializers(self, kind, graph):
+        def encode(value):
+            if value.const_value is None:
+                raise ValueError(f"Initializer {value.name!r} has no tensor value.")
+            return self.tensor(value.const_value, name=_value_name(value))
+
+        return self.vector(kind, "Initializer", map(encode, graph.initializers.values()))
+
+    def function(self, function):
+        graph = function.graph
+        return self.table(
+            "Function", Name=self.string(function.name), Domain=self.string(function.domain),
+            Overload=self.string(function.overload), GraphName=self.string(graph.name),
+            Input=self.strings("Function", "Input", map(_value_name, graph.inputs)),
+            Output=self.strings("Function", "Output", map(_value_name, graph.outputs)),
+            Attribute=self.vector("Function", "Attribute", map(self.attribute, function.attributes.values())),
+            Initializer=self.initializers("Function", graph),
+            **self.graph_fields("Function", graph, _graph_values(graph)),
+        )
+
+    def write(self, model, file):
+        root = self.table(
+            "Model", IrVersion=model.ir_version, ModelVersion=model.model_version,
+            ProducerName=self.string(model.producer_name), ProducerVersion=self.string(model.producer_version),
+            Domain=self.string(model.domain), DocString=self.string(model.doc_string),
+            Graph=self.graph(model.graph), OpsetImport=self.opsets("Model", model.opset_imports),
+            Functions=self.vector("Model", "Functions", map(self.function, model.functions.values())),
+            Configuration=self.vector("Model", "Configuration", map(self.model_configuration, model.device_configurations)),
+            MetadataProps=self.metadata("Model", model),
+        )
+        self.builder.Finish(root, file_identifier=_IDENTIFIER)
+        header = self.builder.Output()
+        file.write(header)
+        for distance, tensor in self.payloads:
+            field = len(header) - distance
+            file.write(b"\0" * (-(file.tell() + 8) % 16))
+            vector = file.tell()
+            data = _payload_view(tensor)
+            file.write(_U64.pack(len(data)))
+            for start in range(0, len(data), _CHUNK_SIZE):
+                file.write(data[start:start + _CHUNK_SIZE])
+            end = file.tell()
+            file.seek(field)
+            file.write(_U64.pack(vector - field))
+            file.seek(end)
 
 
-def serialize(model: ir.Model) -> bytes:
-    """Serialize an ONNX IR model with native 64-bit tensor vectors to bytes."""
-    stream = io.BytesIO()
-    _write_model(model, stream)
-    return stream.getvalue()
+def _value_name(value):
+    if value.name is None:
+        raise ValueError("Cannot serialize an unnamed IR value; assign it a name before saving.")
+    return value.name
 
 
-def _materialize(table: fbs.Model, base_dir: str | Path) -> ir.Model:
-    proto = onnx.ModelProto()
-    tensors = []
-    _decode(table, proto, tensors, base_dir)
-    patches = _prepare_ir_sidecar(proto, tensors)
-    model = ir.serde.deserialize_model(proto)
-    # Upstream serde applies function value_info to node outputs, but not to inputs.
-    for function_proto in proto.functions:
-        key = (function_proto.domain, function_proto.name, function_proto.overload)
-        inputs = {value.name: value for value in model.functions[key].inputs}
-        for info in function_proto.value_info:
-            if info.name in inputs:
-                ir.serde.deserialize_value_info_proto(info, inputs[info.name])
-    _transform_tensors(
-        model, lambda tensor: tensors[int(tensor.location)] if isinstance(tensor, ir.ExternalTensor) else tensor
-    )
-    if patches:
-        model.meta[_SIDECAR] = patches
-    return model
+def _graph_values(graph):
+    return tuple(dict.fromkeys((
+        *graph.inputs, *graph.initializers.values(),
+        *(value for node in graph for value in node.outputs), *graph.outputs,
+    )))
 
 
-def deserialize(buffer: bytes | mmap.mmap | memoryview, *, base_dir: str | Path = "") -> ir.Model:
-    """Materialize the IR graph, retaining views of embedded fixed-width numeric tensors."""
-    return _materialize(_root(buffer), base_dir)
+def _dimension(table):
+    if table is None or table.DimType() == fbs.DimensionValueType.UNKNOWN:
+        return ir.SymbolicDim(None)
+    if table.DimType() == fbs.DimensionValueType.VALUE:
+        return table.DimValue()
+    if table.DimType() == fbs.DimensionValueType.PARAM:
+        return ir.SymbolicDim(_text(table.DimParam()))
+    raise ValueError(f"Unknown OFB2 dimension tag {table.DimType()}.")
 
 
-def deserialize_proto(buffer: bytes | mmap.mmap | memoryview) -> onnx.ModelProto:
-    """Read a complete ONNX proto, copying embedded bytes into protobuf."""
-    proto = onnx.ModelProto()
-    _decode(_root(buffer), proto, None, "")
-    return proto
+def _shape(table):
+    if table is None:
+        return None
+    dimensions = _vector(table, "Dim")
+    return ir.Shape((_dimension(dim.Value()) for dim in dimensions),
+                    denotations=(_text(dim.Denotation()) for dim in dimensions), frozen=True)
 
 
-def _root(buffer):
-    if len(buffer) < 8 or buffer[4:8] != _IDENTIFIER:
-        raise ValueError("Not a native ONNX FlatBuffers model (missing OFB2 identifier).")
-    offset = struct.unpack_from("<I", buffer)[0]
-    if not 8 <= offset <= len(buffer) - 4:
-        raise ValueError("Invalid OFB2 root table offset.")
-    return fbs.Model.GetRootAs(buffer)
+def _type_info(table):
+    if table is None:
+        return ir.TypeAndShape(None, None)
+    tag = table.ValueType()
+    if tag == fbs.ValueType.NONE:
+        return ir.TypeAndShape(None, _shape(table.Shape()))
+    kinds = {
+        fbs.ValueType.tensor_type: (fbs.TensorType, ir.TensorType),
+        fbs.ValueType.sparse_tensor_type: (fbs.SparseTensorType, ir.SparseTensorType),
+        fbs.ValueType.sequence_type: (fbs.SequenceType, ir.SequenceType),
+        fbs.ValueType.optional_type: (fbs.OptionalType, ir.OptionalType),
+    }
+    if tag not in kinds:
+        raise ValueError(f"OFB2 type tag {tag} is not representable in ONNX IR.")
+    table_type, ir_type = kinds[tag]
+    union = table.Value()
+    if union is None:
+        raise ValueError(f"Missing payload for OFB2 type tag {tag}.")
+    value = table_type()
+    value.Init(union.Bytes, union.Pos)
+    denotation = _text(table.Denotation())
+    if ir_type in (ir.TensorType, ir.SparseTensorType):
+        return ir.TypeAndShape(ir_type(ir.DataType(value.ElemType()), denotation=denotation), _shape(value.Shape()))
+    nested = _type_info(value.ElemType())
+    if nested.type is None:
+        raise ValueError("OFB2 sequence/optional type is missing its element type.")
+    return ir.TypeAndShape(ir_type(nested.type, denotation=denotation), nested.shape)
+
+
+def _opsets(table):
+    return {_text(item.Domain()) or "": item.Version() for item in _vector(table, "OpsetImport")}
 
 
 def tensor_data(tensor: fbs.Tensor) -> np.ndarray:
@@ -517,116 +439,243 @@ def tensor_data(tensor: fbs.Tensor) -> np.ndarray:
     return np.frombuffer(table.Bytes, dtype=np.uint8, count=length, offset=vector + 8)
 
 
-class _PayloadBuilder(flatbuffers.Builder):
-    def __init__(self, *, ir_tokens=False):
-        super().__init__(1024)
-        self.fixups = []
-        self.payloads = []
-        self.ir_tokens = ir_tokens
+def _resolve(scopes, name):
+    for scope in scopes:
+        if name in scope:
+            return scope[name]
+    raise ValueError(f"OFB2 references undeclared value {name!r}.")
 
 
-def _tensor_proto(tensor):
-    proto = ir.serde.serialize_tensor(tensor)
-    if isinstance(tensor, ir.ExternalTensor):
-        for key, value in tensor.meta.get(_EXTERNAL_DATA, ()):
-            proto.external_data.add(key=key, value=value)
-    return proto
+class _Decoder:
+    def __init__(self, base_dir):
+        self.base_dir = base_dir
+        self.configurations = {}
 
+    def tensor(self, table):
+        name = _text(table.Name())
+        if table.IrOriginalNameIsNone():
+            name = None
+        elif (original := _text(table.IrOriginalName())) is not None:
+            name = original
+        dims = _vector(table, "Dims")
+        if any(dim < 0 for dim in dims):
+            raise ValueError(f"Tensor {name!r} has negative dimensions.")
+        shape = ir.Shape(dims)
+        dtype = ir.DataType(table.DataType())
+        metadata = dict(name=name, doc_string=_text(table.DocString()), metadata_props=_entries(table))
+        if table.DataLocation() == fbs.TensorDataLocation.EXTERNAL:
+            entries = _entries(table, "ExternalData")
+            location = entries.get("location")
+            if not location:
+                raise ValueError(f"External tensor {name!r} is missing its sidecar location.")
+            offset, length = (int(entries[key]) if key in entries else None for key in ("offset", "length"))
+            if any(value is not None and value < 0 for value in (offset, length)):
+                raise ValueError(f"External tensor {name!r} has a negative offset or length.")
+            return ir.ExternalTensor(location, offset, length, dtype, shape=shape, base_dir=self.base_dir, **metadata)
+        if table.Segment() is not None:
+            raise ValueError(f"Segmented tensor {name!r} is not representable in ONNX IR.")
+        if dtype == ir.DataType.STRING:
+            return ir.StringTensor(_vector(table, "StringData"), shape=shape, **metadata)
+        raw = tensor_data(table)
+        if raw.size != (math.prod(dims) * dtype.bitwidth + 7) // 8:
+            raise ValueError(f"Tensor {name!r} has invalid dimensions or embedded byte length.")
+        raw.setflags(write=False)
+        if dtype.bitwidth < 8:
+            return ir.PackedTensor(raw, dtype, shape=shape, **metadata)
+        array = raw.view(np.dtype(dtype.numpy()).newbyteorder("<")).reshape(dims)
+        return ir.Tensor(array, dtype, **metadata)
 
-def _payload_view(tensor):
-    if isinstance(tensor, ir.Tensor) and isinstance(tensor.raw, np.ndarray):
-        array = tensor.raw
-        if array.flags.c_contiguous and tensor.dtype.bitwidth >= 8 and array.dtype == array.dtype.newbyteorder("<"):
-            return memoryview(array.reshape(-1).view(np.uint8))
-    return memoryview(tensor.tobytes())
+    def sparse_tensor(self, table):
+        return _SparseTensor(self.tensor(table.Values()), self.tensor(table.Indices()), _vector(table, "Dims"))
 
+    def apply_value_info(self, value, info):
+        type_ = _type_info(info.Type())
+        if type_.type is not None:
+            value.type = type_.type
+        if type_.shape is not None:
+            value.shape = type_.shape
+        if (doc := _text(info.DocString())) is not None:
+            value.doc_string = doc
+        value.metadata_props.update(_entries(info))
+        if (constant := info.ConstValue()) is not None:
+            value.const_value = self.tensor(constant)
 
-def _write_model(model, file):
-    builder = _PayloadBuilder(ir_tokens=True)
-    builder.ForceDefaults(True)
+    def attribute(self, table, scopes):
+        name = _text(table.Name())
+        tag = ir.AttributeType(table.Type())
+        ref = _text(table.RefAttrName())
+        doc = _text(table.DocString())
+        if ref is not None or table.ValueIsNone() or tag == ir.AttributeType.UNDEFINED:
+            return ir.Attr(name, tag, None, ref_attr_name=ref, doc_string=doc)
+        field = _ATTRIBUTE_FIELDS[tag]
+        get = getattr(table, field)
+        if tag in (ir.AttributeType.FLOAT, ir.AttributeType.INT):
+            value = get()
+        elif tag == ir.AttributeType.STRING:
+            value = _string(get())
+        elif tag in (ir.AttributeType.FLOATS, ir.AttributeType.INTS):
+            value = _vector(table, field)
+        elif tag == ir.AttributeType.STRINGS:
+            value = tuple(map(_string, _vector(table, field)))
+        else:
+            decoders = {
+                ir.AttributeType.TENSOR: (self.tensor, False), ir.AttributeType.TENSORS: (self.tensor, True),
+                ir.AttributeType.GRAPH: (lambda graph: self.graph(graph, scopes), False),
+                ir.AttributeType.GRAPHS: (lambda graph: self.graph(graph, scopes), True),
+                ir.AttributeType.SPARSE_TENSOR: (self.sparse_tensor, False),
+                ir.AttributeType.SPARSE_TENSORS: (self.sparse_tensor, True),
+                ir.AttributeType.TYPE_PROTO: (_type_info, False),
+                ir.AttributeType.TYPE_PROTOS: (_type_info, True),
+            }
+            decode, repeated = decoders[tag]
+            value = tuple(map(decode, _vector(table, field))) if repeated else decode(get())
+        return ir.Attr(name, tag, value, doc_string=doc)
 
-    def store(tensor):
-        if isinstance(tensor, ir.ExternalTensor):
-            return ir.TensorProtoTensor(_tensor_proto(tensor))
-        if tensor.dtype == ir.DataType.STRING:
-            return tensor
-        if isinstance(tensor, ir.TensorProtoTensor) and tensor.raw.HasField("segment"):
-            raise ValueError(f"Tensor {tensor.name!r} is segmented; convert it to a dense tensor before saving.")
-        proto = onnx.TensorProto(
-            dims=tensor.shape.numpy(), data_type=tensor.dtype.value, data_location=onnx.TensorProto.EXTERNAL
+    def node_configuration(self, table, scopes):
+        specs = []
+        for spec in _vector(table, "ShardingSpec"):
+            name = _text(spec.TensorName())
+            specs.append(ir.ShardingSpec(
+                value=None if name is None else _resolve(scopes, name),
+                device=_vector(spec, "Device"),
+                index_to_device_group_map=tuple(
+                    ir.IndexToDeviceGroupMapEntry(entry.Key(), _vector(entry, "Value"))
+                    for entry in _vector(spec, "IndexToDeviceGroupMap")
+                ),
+                sharded_dims=tuple(
+                    ir.ShardedDim(dim.Axis(), tuple(
+                        ir.SimpleShardedDim(_dimension(item.Dim()), item.NumShards())
+                        for item in _vector(dim, "SimpleSharding")
+                    ))
+                    for dim in _vector(spec, "ShardedDim")
+                ),
+            ))
+        name = _text(table.ConfigurationId())
+        configuration = None if name is None else self.configurations.setdefault(name, ir.ModelConfiguration(name, 0))
+        return ir.NodeDeviceConfiguration(configuration, tuple(specs), _optional_scalar(table, "PipelineStage", 2))
+
+    def graph_like(self, table, parents, *, function=False):
+        if not function and table.SparseInitializerLength():
+            raise ValueError("Sparse initializers are not representable in an ONNX IR graph.")
+        scope = {}
+        scopes = (scope, *parents)
+
+        def declare(name):
+            if not name:
+                return ir.Value(name=name)
+            if name not in scope:
+                scope[name] = ir.Value(name=name)
+            return scope[name]
+
+        inputs = [
+            declare(_text(entry if function else entry.Name()))
+            for entry in _vector(table, "Input")
+        ]
+        initializers = []
+        for entry in _vector(table, "Initializer"):
+            tensor = self.tensor(entry)
+            value = declare(_text(entry.Name()))
+            value.const_value = tensor
+            initializers.append(value)
+        node_tables = _vector(table, "Node")
+        node_outputs = [
+            [declare(_text(name)) for name in _vector(node, "Output")]
+            for node in node_tables
+        ]
+        for info in _vector(table, "ValueInfo"):
+            self.apply_value_info(_resolve(scopes, _text(info.Name())), info)
+        outputs = [
+            _resolve(scopes, _text(entry if function else entry.Name()))
+            for entry in _vector(table, "Output")
+        ]
+        if not function:
+            for value, info in zip(inputs, _vector(table, "Input")):
+                self.apply_value_info(value, info)
+            for value, info in zip(outputs, _vector(table, "Output")):
+                self.apply_value_info(value, info)
+        for entry in _vector(table, "QuantizationAnnotation"):
+            value = _resolve(scopes, _text(entry.TensorName()))
+            value.meta[_QUANTIZATION] = _entries(entry, "QuantParameterTensorNames")
+        nodes = [
+            ir.Node(
+                _text(node.Domain()) or "", _text(node.OpType()),
+                [None if not name else _resolve(scopes, _text(name)) for name in _vector(node, "Input")],
+                [self.attribute(attr, scopes) for attr in _vector(node, "Attribute")],
+                outputs=values, overload=_text(node.Overload()) or "", name=_text(node.Name()),
+                doc_string=_text(node.DocString()), metadata_props=_entries(node),
+                version=_optional_scalar(node, "Version", 10),
+                device_configurations=tuple(
+                    self.node_configuration(config, scopes) for config in _vector(node, "DeviceConfigurations")
+                ),
+            )
+            for node, values in zip(node_tables, node_outputs)
+        ]
+        return ir.Graph(
+            inputs, outputs, nodes=nodes, initializers=initializers,
+            name=_text(table.GraphName() if function else table.Name()), doc_string=_text(table.DocString()),
+            metadata_props=_entries(table), opset_imports=_opsets(table),
         )
-        if tensor.name is not None:
-            proto.name = tensor.name
-        if tensor.doc_string is not None:
-            proto.doc_string = tensor.doc_string
-        # The protobuf bridge carries only a token, never a tensor payload.
-        proto.external_data.add(key="_ofb_payload", value=str(len(builder.payloads)))
-        builder.payloads.append(tensor)
-        for key, value in tensor.metadata_props.items():
-            proto.metadata_props.add(key=key, value=value)
-        return ir.TensorProtoTensor(proto)
 
-    metadata = model.clone()
-    for function in metadata.functions.values():
-        if function.graph.initializers:
-            raise ValueError(f"Function {function.name!r} has initializers; use Constant nodes instead.")
-    _transform_tensors(metadata, store)
-    proto = ir.serde.serialize_model(metadata)
-    if metadata.model_version is not None:
-        proto.model_version = metadata.model_version
-    _apply_ir_sidecar(proto, model.meta.get(_SIDECAR, ()))
-    _write_proto(proto, file, builder)
+    def graph(self, table, parents=()):
+        return self.graph_like(table, parents)
 
+    def function(self, table):
+        attributes = {attr.name: attr for attr in (self.attribute(entry, ()) for entry in _vector(table, "Attribute"))}
+        for entry in _vector(table, "AttributeNames"):
+            name = _text(entry)
+            attributes.setdefault(name, ir.Attr(name, ir.AttributeType.UNDEFINED, None))
+        return ir.Function(
+            _text(table.Domain()) or "", _text(table.Name()), _text(table.Overload()) or "",
+            graph=self.graph_like(table, (), function=True), attributes=attributes,
+        )
 
-def _write_proto(proto, file, builder):
-    root = _encode(builder, proto)
-    builder.Finish(root, file_identifier=_IDENTIFIER)
-    header = builder.Output()
-    file.write(header)
-    for distance, index in builder.fixups:
-        field = len(header) - distance
-        file.write(b"\0" * (-(file.tell() + 8) % 16))
-        vector = file.tell()
-        payload = builder.payloads[index]
-        data = memoryview(payload) if isinstance(payload, bytes) else _payload_view(payload)
-        file.write(_U64.pack(len(data)))
-        for start in range(0, len(data), _CHUNK_SIZE):
-            file.write(data[start:start + _CHUNK_SIZE])
-        end = file.tell()
-        file.seek(field)
-        file.write(_U64.pack(vector - field))
-        file.seek(end)
+    def model(self, table):
+        if table.TrainingInfoLength():
+            raise ValueError("Training graphs are not representable in ONNX IR.")
+        configurations = tuple(
+            ir.ModelConfiguration(_text(item.Name()), item.NumDevices(), tuple(map(_text, _vector(item, "Device"))))
+            for item in _vector(table, "Configuration")
+        )
+        self.configurations = {config.name: config for config in configurations}
+        graph = self.graph(table.Graph())
+        graph.opset_imports.update(_opsets(table))
+        return ir.Model(
+            graph, ir_version=table.IrVersion(), model_version=_optional_scalar(table, "ModelVersion", 5),
+            producer_name=_text(table.ProducerName()), producer_version=_text(table.ProducerVersion()),
+            domain=_text(table.Domain()), doc_string=_text(table.DocString()), metadata_props=_entries(table),
+            functions=[self.function(item) for item in _vector(table, "Functions")],
+            device_configurations=configurations,
+        )
 
 
-def _write_model_proto(proto, file):
-    builder = _PayloadBuilder()
-    builder.ForceDefaults(True)
-    _write_proto(proto, file, builder)
+def _root(buffer):
+    if len(buffer) < 8 or buffer[4:8] != _IDENTIFIER:
+        raise ValueError("Not a native ONNX FlatBuffers model (missing OFB2 identifier).")
+    offset = struct.unpack_from("<I", buffer)[0]
+    if not 8 <= offset <= len(buffer) - 4:
+        raise ValueError("Invalid OFB2 root table offset.")
+    return fbs.Model.GetRootAs(buffer)
 
 
-def serialize_proto(proto: onnx.ModelProto) -> bytes:
-    """Serialize ONNX protobuf fields without passing through ONNX IR."""
+def serialize(model: ir.Model) -> bytes:
+    """Encode an ONNX IR model directly as FlatBuffers bytes."""
     stream = io.BytesIO()
-    _write_model_proto(proto, stream)
+    _Encoder().write(model, stream)
     return stream.getvalue()
+
+
+def deserialize(buffer: bytes | mmap.mmap | memoryview, *, base_dir: str | Path = "") -> ir.Model:
+    """Decode an ONNX IR model directly, without copying numeric tensor payloads."""
+    return _Decoder(base_dir).model(_root(buffer))
 
 
 def save(model: ir.Model, path: str | Path) -> None:
     """Stream native FlatBuffers vector64 payloads to a file."""
-    _save(path, lambda file: _write_model(model, file))
-
-
-def save_proto(proto: onnx.ModelProto, path: str | Path) -> None:
-    """Write an ONNX protobuf model without passing through ONNX IR."""
-    _save(path, lambda file: _write_model_proto(proto, file))
-
-
-def _save(path, write):
     path = Path(path)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
         temporary = Path(file.name)
         try:
-            write(file)
+            _Encoder().write(model, file)
             file.close()
             os.replace(temporary, path)
         finally:
@@ -648,10 +697,5 @@ def open_model(path: str | Path) -> fbs.Model:
 
 
 def load(path: str | Path) -> ir.Model:
-    """Load an IR model whose fixed-width numeric tensors retain the read-only mapping."""
-    return _materialize(open_model(path), Path(path).absolute().parent)
-
-
-def load_proto(path: str | Path) -> onnx.ModelProto:
-    """Read the model as protobuf; embedded contents are copied."""
-    return deserialize_proto(open_model(path)._tab.Bytes)
+    """Load an IR model whose numeric tensors retain the read-only mapping."""
+    return _Decoder(Path(path).absolute().parent).model(open_model(path))

@@ -111,6 +111,7 @@ table Attribute {
   graphs:[Graph] (id: 15);
   sparse_tensors:[SparseTensor] (id: 16);
   types:[TypeInfo] (id: 17);
+  value_is_none:bool (id: 18);
 }
 
 table IntIntListEntry {
@@ -180,6 +181,8 @@ table Tensor {
   int64_data:[int64] (id: 12);
   double_data:[float64] (id: 13);
   uint64_data:[uint64] (id: 14);
+  ir_original_name:string (id: 15);
+  ir_original_name_is_none:bool (id: 16);
 }
 
 table TensorSegment {
@@ -211,6 +214,7 @@ table DimensionValue {
 table TypeInfo {
   value:ValueType (id: 1);
   denotation:string (id: 2);
+  shape:Shape (id: 3);
 }
 
 table TensorType {
@@ -246,6 +250,7 @@ table ValueInfo {
   type:TypeInfo (id: 1);
   doc_string:string (id: 2);
   metadata_props:[StringStringEntry] (id: 3);
+  const_value:Tensor (id: 4);
 }
 
 table Node {
@@ -259,6 +264,7 @@ table Node {
   device_configurations:[NodeDeviceConfiguration] (id: 7);
   doc_string:string (id: 8);
   metadata_props:[StringStringEntry] (id: 9);
+  version:int64 (id: 10);
 }
 
 table Graph {
@@ -272,6 +278,7 @@ table Graph {
   quantization_annotation:[TensorAnnotation] (id: 7);
   doc_string:string (id: 8);
   metadata_props:[StringStringEntry] (id: 9);
+  opset_import:[OperatorSetId] (id: 10);
 }
 
 table Function {
@@ -287,6 +294,9 @@ table Function {
   doc_string:string (id: 9);
   metadata_props:[StringStringEntry] (id: 10);
   attribute_names:[string] (id: 11);
+  graph_name:string (id: 12);
+  quantization_annotation:[TensorAnnotation] (id: 13);
+  initializer:[Tensor] (id: 14);
 }
 
 table Model {
