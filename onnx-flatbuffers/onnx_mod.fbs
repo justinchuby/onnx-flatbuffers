@@ -352,3 +352,6 @@ table Model {
   doc_string:string;
   metadata_props:[StringStringEntry];
 }
+
+root_type Model;
+file_identifier "OFBS";

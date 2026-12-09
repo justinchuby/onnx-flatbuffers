@@ -16,7 +16,7 @@ license-files = ["LICEN[CS]E*"]
 classifiers = [
   "Development Status :: 3 - Alpha",
 ]
-dependencies = []
+dependencies = ["flatbuffers>=25.2.10", "numpy", "onnx>=1.16", "onnx-ir>=1.1,<2", "protobuf>=6.31"]
 
 [project.urls]
 Homepage = "https://onnx.ai/ir-py"
