@@ -167,7 +167,7 @@ def test_function_input_value_info_and_zero_model_version():
     assert decoded.attributes["required"].type == ir.AttributeType.INT
     assert decoded.attributes["required"].value is None
     assert decoded.attributes["required"].doc_string == "required attribute"
-    assert decoded.graph.name is None
+    assert decoded.graph.name == decoded.name == "Identity"
     local = decoded.graph.initializers["local"]
     assert local.const_value.numpy() == 3
     assert "quant_parameter_tensor_names" not in local.meta

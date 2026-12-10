@@ -618,7 +618,7 @@ class _Decoder:
         ]
         return ir.Graph(
             inputs, outputs, nodes=nodes, initializers=initializers,
-            name=None if function else _text(table.Name()), doc_string=_text(table.DocString()),
+            name=_text(table.Name()), doc_string=_text(table.DocString()),
             metadata_props=_entries(table), opset_imports=opsets,
         )
 
