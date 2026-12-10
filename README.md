@@ -62,6 +62,8 @@ Construct one with `fb.RuntimeTensor(name, dtype, shape)`. Saving and loading
 the reference does not access a sidecar or invent a path. Before execution,
 the consuming runtime must supply the matching tensor by name, dtype and
 shape (for example, replace the initializer's `const_value` with an `ir.Tensor`).
+Initializer tensors use the graph value's name on disk, as in TensorProto;
+tensors outside initializers keep their own names.
 `load` resolves relative sidecar locations against the
 model file's directory; pass `base_dir` to `deserialize` for in-memory data.
 Keep the same relative sidecar layout when moving models. The IR codec does

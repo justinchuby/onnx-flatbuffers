@@ -11,7 +11,7 @@ TABLES = {
     "DeviceConfiguration": ("DeviceConfigurationProto", "name num_devices device"),
     "StringStringEntry": ("StringStringEntryProto", "key value"),
     "TensorAnnotation": ("TensorAnnotation", "tensor_name quant_parameter_tensor_names"),
-    "Tensor": ("TensorProto", "name doc_string dims data_type string_data metadata_props raw_data64 external_data ir_original_name ir_original_name_is_none"),
+    "Tensor": ("TensorProto", "name doc_string dims data_type string_data metadata_props raw_data64 external_data"),
     "ExternalData": (None, "location offset length extras"),
     "SparseTensor": ("SparseTensorProto", "values indices dims"),
     "Shape": ("TensorShapeProto", "dim"),
@@ -77,6 +77,4 @@ OVERRIDES = {
     ("Function", "quantization_annotation"): ("[TensorAnnotation]", ()),
     ("Function", "initializer"): ("[Tensor]", ()),
     ("ValueInfo", "const_value"): ("Tensor", ()),
-    ("Tensor", "ir_original_name"): ("string", ()),
-    ("Tensor", "ir_original_name_is_none"): ("bool", ()),
 }

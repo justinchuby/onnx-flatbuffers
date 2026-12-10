@@ -167,8 +167,6 @@ table Tensor {
   metadata_props:[StringStringEntry] (id: 5);
   raw_data64:[ubyte] (id: 6, vector64);
   external_data:ExternalData (id: 7);
-  ir_original_name:string (id: 8);
-  ir_original_name_is_none:bool (id: 9);
 }
 
 table ExternalData {

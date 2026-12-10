@@ -2231,8 +2231,6 @@ impl<'a> Tensor<'a> {
   pub const VT_STRING_DATA: flatbuffers::VOffsetT = 12;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 14;
   pub const VT_EXTERNAL_DATA: flatbuffers::VOffsetT = 18;
-  pub const VT_IR_ORIGINAL_NAME: flatbuffers::VOffsetT = 20;
-  pub const VT_IR_ORIGINAL_NAME_IS_NONE: flatbuffers::VOffsetT = 22;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2244,7 +2242,6 @@ impl<'a> Tensor<'a> {
     args: &'args TensorArgs<'args>
   ) -> flatbuffers::WIPOffset<Tensor<'bldr>> {
     let mut builder = TensorBuilder::new(_fbb);
-    if let Some(x) = args.ir_original_name { builder.add_ir_original_name(x); }
     if let Some(x) = args.external_data { builder.add_external_data(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.string_data { builder.add_string_data(x); }
@@ -2252,7 +2249,6 @@ impl<'a> Tensor<'a> {
     if let Some(x) = args.dims { builder.add_dims(x); }
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
     if let Some(x) = args.name { builder.add_name(x); }
-    builder.add_ir_original_name_is_none(args.ir_original_name_is_none);
     builder.finish()
   }
 
@@ -2306,20 +2302,6 @@ impl<'a> Tensor<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<ExternalData>>(Tensor::VT_EXTERNAL_DATA, None)}
   }
-  #[inline]
-  pub fn ir_original_name(&self) -> Option<&'a str> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(Tensor::VT_IR_ORIGINAL_NAME, None)}
-  }
-  #[inline]
-  pub fn ir_original_name_is_none(&self) -> bool {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<bool>(Tensor::VT_IR_ORIGINAL_NAME_IS_NONE, Some(false)).unwrap()}
-  }
 }
 
 impl flatbuffers::Verifiable for Tensor<'_> {
@@ -2336,8 +2318,6 @@ impl flatbuffers::Verifiable for Tensor<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<&'_ str>>>>("string_data", Self::VT_STRING_DATA, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<ExternalData>>("external_data", Self::VT_EXTERNAL_DATA, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("ir_original_name", Self::VT_IR_ORIGINAL_NAME, false)?
-     .visit_field::<bool>("ir_original_name_is_none", Self::VT_IR_ORIGINAL_NAME_IS_NONE, false)?
      .finish();
     Ok(())
   }
@@ -2350,8 +2330,6 @@ pub struct TensorArgs<'a> {
     pub string_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
     pub external_data: Option<flatbuffers::WIPOffset<ExternalData<'a>>>,
-    pub ir_original_name: Option<flatbuffers::WIPOffset<&'a str>>,
-    pub ir_original_name_is_none: bool,
 }
 impl<'a> Default for TensorArgs<'a> {
   #[inline]
@@ -2364,8 +2342,6 @@ impl<'a> Default for TensorArgs<'a> {
       string_data: None,
       metadata_props: None,
       external_data: None,
-      ir_original_name: None,
-      ir_original_name_is_none: false,
     }
   }
 }
@@ -2404,14 +2380,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TensorBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<ExternalData>>(Tensor::VT_EXTERNAL_DATA, external_data);
   }
   #[inline]
-  pub fn add_ir_original_name(&mut self, ir_original_name: flatbuffers::WIPOffset<&'b  str>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_IR_ORIGINAL_NAME, ir_original_name);
-  }
-  #[inline]
-  pub fn add_ir_original_name_is_none(&mut self, ir_original_name_is_none: bool) {
-    self.fbb_.push_slot::<bool>(Tensor::VT_IR_ORIGINAL_NAME_IS_NONE, ir_original_name_is_none, false);
-  }
-  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> TensorBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     TensorBuilder {
@@ -2436,8 +2404,6 @@ impl core::fmt::Debug for Tensor<'_> {
       ds.field("string_data", &self.string_data());
       ds.field("metadata_props", &self.metadata_props());
       ds.field("external_data", &self.external_data());
-      ds.field("ir_original_name", &self.ir_original_name());
-      ds.field("ir_original_name_is_none", &self.ir_original_name_is_none());
       ds.finish()
   }
 }

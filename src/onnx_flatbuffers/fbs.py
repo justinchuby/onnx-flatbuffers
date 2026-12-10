@@ -1287,22 +1287,8 @@ class Tensor(object):
             return obj
         return None
 
-    # Tensor
-    def IrOriginalName(self) -> Optional[str]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(20))
-        if o != 0:
-            return self._tab.String(o + self._tab.Pos)
-        return None
-
-    # Tensor
-    def IrOriginalNameIsNone(self):
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
-        if o != 0:
-            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
-        return False
-
 def TensorStart(builder: flatbuffers.Builder):
-    builder.StartObject(10)
+    builder.StartObject(8)
 
 def TensorAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -1333,12 +1319,6 @@ def TensorStartMetadataPropsVector(builder, numElems: int) -> int:
 
 def TensorAddExternalData(builder: flatbuffers.Builder, externalData: int):
     builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(externalData), 0)
-
-def TensorAddIrOriginalName(builder: flatbuffers.Builder, irOriginalName: int):
-    builder.PrependUOffsetTRelativeSlot(8, flatbuffers.number_types.UOffsetTFlags.py_type(irOriginalName), 0)
-
-def TensorAddIrOriginalNameIsNone(builder: flatbuffers.Builder, irOriginalNameIsNone: bool):
-    builder.PrependBoolSlot(9, irOriginalNameIsNone, 0)
 
 def TensorEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()

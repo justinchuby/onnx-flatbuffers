@@ -182,9 +182,6 @@ class _Encoder:
             "DataType": tensor.dtype.value,
             "MetadataProps": self.metadata("Tensor", tensor),
         }
-        if name is not None and name != tensor.name:
-            fields["IrOriginalName"] = self.string(tensor.name)
-            fields["IrOriginalNameIsNone"] = tensor.name is None
         payload = None
         if isinstance(tensor, RuntimeTensor):
             if not tensor.name:
@@ -470,10 +467,6 @@ class _Decoder:
 
     def tensor(self, table):
         name = _text(table.Name())
-        if table.IrOriginalNameIsNone():
-            name = None
-        elif (original := _text(table.IrOriginalName())) is not None:
-            name = original
         dims = _vector(table, "Dims")
         if any(dim < 0 for dim in dims):
             raise ValueError(f"Tensor {name!r} has negative dimensions.")

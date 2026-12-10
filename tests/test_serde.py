@@ -190,7 +190,7 @@ def test_runtime_tensor_round_trip(tmp_path):
     for loaded in (fb.load(path), fb.deserialize(fb.serialize(model))):
         decoded = loaded.graph.initializers["weight"].const_value
         assert isinstance(decoded, fb.RuntimeTensor)
-        assert decoded.name == "runtime-weight"
+        assert decoded.name == "weight"
         assert decoded.dtype == ir.DataType.FLOAT
         assert tuple(decoded.shape) == (2,)
         assert decoded.metadata_props == {"source": "runtime"}
@@ -273,7 +273,7 @@ def test_direct_codec_without_proto(monkeypatch, tmp_path):
         [ir.AttrGraph("branch", branch), ir.AttrSparseTensor("sparse", sparse)],
         outputs=[ir.Value(name="out")], version=7,
     )
-    node.outputs[0].const_value = ir.Tensor(np.array(4, dtype=np.int64))
+    node.outputs[0].const_value = ir.Tensor(np.array(4, dtype=np.int64), name="constant")
     model = ir.Model(
         ir.Graph([], node.outputs, nodes=[node], initializers=[weight], opset_imports={"test": 7}),
         ir_version=12,
@@ -288,8 +288,9 @@ def test_direct_codec_without_proto(monkeypatch, tmp_path):
         assert decoded.attributes["branch"].value.opset_imports == {"nested": 2}
         assert decoded.version == 7
         assert decoded.outputs[0].const_value.numpy() == 4
+        assert decoded.outputs[0].const_value.name == "constant"
         assert initial.type is None and tuple(initial.shape) == (2,)
-        assert initial.const_value.name is None
+        assert initial.const_value.name == "weight"
         assert initial.meta["quant_parameter_tensor_names"] == {"SCALE_TENSOR": "scale"}
         np.testing.assert_array_equal(decoded.attributes["sparse"].value.values.numpy(), [7])
         assert weight.const_value.name is None

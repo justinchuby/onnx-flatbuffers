@@ -1726,9 +1726,7 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_STRING_DATA = 12,
     VT_METADATA_PROPS = 14,
     VT_RAW_DATA64 = 16,
-    VT_EXTERNAL_DATA = 18,
-    VT_IR_ORIGINAL_NAME = 20,
-    VT_IR_ORIGINAL_NAME_IS_NONE = 22
+    VT_EXTERNAL_DATA = 18
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -1778,18 +1776,6 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::ExternalData *mutable_external_data() {
     return GetPointer<onnx::ExternalData *>(VT_EXTERNAL_DATA);
   }
-  const ::flatbuffers::String *ir_original_name() const {
-    return GetPointer<const ::flatbuffers::String *>(VT_IR_ORIGINAL_NAME);
-  }
-  ::flatbuffers::String *mutable_ir_original_name() {
-    return GetPointer<::flatbuffers::String *>(VT_IR_ORIGINAL_NAME);
-  }
-  bool ir_original_name_is_none() const {
-    return GetField<uint8_t>(VT_IR_ORIGINAL_NAME_IS_NONE, 0) != 0;
-  }
-  bool mutate_ir_original_name_is_none(bool _ir_original_name_is_none = 0) {
-    return SetField<uint8_t>(VT_IR_ORIGINAL_NAME_IS_NONE, static_cast<uint8_t>(_ir_original_name_is_none), 0);
-  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
@@ -1809,9 +1795,6 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyVector(raw_data64()) &&
            VerifyOffset(verifier, VT_EXTERNAL_DATA) &&
            verifier.VerifyTable(external_data()) &&
-           VerifyOffset(verifier, VT_IR_ORIGINAL_NAME) &&
-           verifier.VerifyString(ir_original_name()) &&
-           VerifyField<uint8_t>(verifier, VT_IR_ORIGINAL_NAME_IS_NONE, 1) &&
            verifier.EndTable();
   }
 };
@@ -1844,12 +1827,6 @@ struct TensorBuilder {
   void add_external_data(::flatbuffers::Offset<onnx::ExternalData> external_data) {
     fbb_.AddOffset(Tensor::VT_EXTERNAL_DATA, external_data);
   }
-  void add_ir_original_name(::flatbuffers::Offset<::flatbuffers::String> ir_original_name) {
-    fbb_.AddOffset(Tensor::VT_IR_ORIGINAL_NAME, ir_original_name);
-  }
-  void add_ir_original_name_is_none(bool ir_original_name_is_none) {
-    fbb_.AddElement<uint8_t>(Tensor::VT_IR_ORIGINAL_NAME_IS_NONE, static_cast<uint8_t>(ir_original_name_is_none), 0);
-  }
   explicit TensorBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -1870,12 +1847,9 @@ inline ::flatbuffers::Offset<Tensor> CreateTensor(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> string_data = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> metadata_props = 0,
     ::flatbuffers::Offset64<::flatbuffers::Vector64<uint8_t>> raw_data64 = 0,
-    ::flatbuffers::Offset<onnx::ExternalData> external_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> ir_original_name = 0,
-    bool ir_original_name_is_none = false) {
+    ::flatbuffers::Offset<onnx::ExternalData> external_data = 0) {
   TensorBuilder builder_(_fbb);
   builder_.add_raw_data64(raw_data64);
-  builder_.add_ir_original_name(ir_original_name);
   builder_.add_external_data(external_data);
   builder_.add_metadata_props(metadata_props);
   builder_.add_string_data(string_data);
@@ -1883,7 +1857,6 @@ inline ::flatbuffers::Offset<Tensor> CreateTensor(
   builder_.add_dims(dims);
   builder_.add_doc_string(doc_string);
   builder_.add_name(name);
-  builder_.add_ir_original_name_is_none(ir_original_name_is_none);
   return builder_.Finish();
 }
 
@@ -1901,16 +1874,13 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
     const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *string_data = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *metadata_props = nullptr,
     const std::vector<uint8_t> *raw_data64 = nullptr,
-    ::flatbuffers::Offset<onnx::ExternalData> external_data = 0,
-    const char *ir_original_name = nullptr,
-    bool ir_original_name_is_none = false) {
+    ::flatbuffers::Offset<onnx::ExternalData> external_data = 0) {
   auto raw_data64__ = raw_data64 ? _fbb.CreateVector64(*raw_data64) : 0;
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto doc_string__ = doc_string ? _fbb.CreateString(doc_string) : 0;
   auto dims__ = dims ? _fbb.CreateVector<int64_t>(*dims) : 0;
   auto string_data__ = string_data ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*string_data) : 0;
   auto metadata_props__ = metadata_props ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*metadata_props) : 0;
-  auto ir_original_name__ = ir_original_name ? _fbb.CreateString(ir_original_name) : 0;
   return onnx::CreateTensor(
       _fbb,
       name__,
@@ -1920,9 +1890,7 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
       string_data__,
       metadata_props__,
       raw_data64__,
-      external_data,
-      ir_original_name__,
-      ir_original_name_is_none);
+      external_data);
 }
 
 struct ExternalData FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -4615,9 +4583,7 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     { ::flatbuffers::ET_STRING, 1, -1 },
     { ::flatbuffers::ET_SEQUENCE, 1, 1 },
     { ::flatbuffers::ET_UCHAR, 1, -1 },
-    { ::flatbuffers::ET_SEQUENCE, 0, 2 },
-    { ::flatbuffers::ET_STRING, 0, -1 },
-    { ::flatbuffers::ET_BOOL, 0, -1 }
+    { ::flatbuffers::ET_SEQUENCE, 0, 2 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::DataTypeTypeTable,
@@ -4632,12 +4598,10 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     "string_data",
     "metadata_props",
     "raw_data64",
-    "external_data",
-    "ir_original_name",
-    "ir_original_name_is_none"
+    "external_data"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 10, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 8, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
