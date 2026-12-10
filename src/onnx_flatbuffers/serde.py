@@ -22,6 +22,20 @@ _RAW64_SLOT = 6
 _U64 = struct.Struct("<Q")
 _CHUNK_SIZE = 8 * 1024 * 1024
 _QUANTIZATION = "quant_parameter_tensor_names"
+_OPAQUE_TYPE = getattr(ir, "OpaqueType", None)
+_MAP_KEY_TYPES = frozenset(
+    (
+        ir.DataType.STRING,
+        ir.DataType.INT8,
+        ir.DataType.INT16,
+        ir.DataType.INT32,
+        ir.DataType.INT64,
+        ir.DataType.UINT8,
+        ir.DataType.UINT16,
+        ir.DataType.UINT32,
+        ir.DataType.UINT64,
+    )
+)
 _ATTRIBUTE_FIELDS = {
     ir.AttributeType.FLOAT: "F",
     ir.AttributeType.INT: "I",
@@ -45,6 +59,32 @@ class _SparseTensor:
     values: ir.TensorProtocol
     indices: ir.TensorProtocol
     dims: tuple[int, ...]
+
+
+@dataclass
+class MapType:
+    """ONNX map type for direct FlatBuffers serde; upstream IR has no concrete map type."""
+
+    key_type: ir.DataType
+    value_type: ir.TypeProtocol
+    denotation: str | None = None
+
+    @property
+    def elem_type(self) -> ir.TypeProtocol:
+        return self.value_type
+
+    @property
+    def dtype(self) -> None:
+        return None
+
+
+def _map_key_type(key_type):
+    key_type = ir.DataType(key_type)
+    if key_type not in _MAP_KEY_TYPES:
+        raise ValueError(
+            f"Invalid ONNX map key type {key_type!r}; use a string or integer dtype."
+        )
+    return key_type
 
 
 class RuntimeTensor(ir.LazyTensor):
@@ -245,6 +285,23 @@ class _Encoder:
             else:
                 kind, tag = "OptionalType", fbs.ValueType.optional_type
             payload = self.table(kind, ElemType=self.type_info(type_.elem_type, shape))
+        elif isinstance(type_, MapType):
+            tag = fbs.ValueType.map_type
+            value = self.type_info(type_.value_type, shape)
+            if value is None:
+                raise ValueError("ONNX map types require a value type.")
+            payload = self.table(
+                "MapType", KeyType=_map_key_type(type_.key_type).value, ValueType=value
+            )
+        elif _OPAQUE_TYPE is not None and isinstance(type_, _OPAQUE_TYPE):
+            if shape is not None:
+                raise ValueError("Opaque ONNX types cannot carry a tensor shape.")
+            tag = fbs.ValueType.opaque_type
+            payload = self.table(
+                "OpaqueType",
+                Domain=self.string(type_.domain),
+                Name=self.string(type_.name),
+            )
         else:
             raise TypeError(
                 f"ONNX IR type {type(type_).__name__} has no FlatBuffers encoding."
@@ -635,13 +692,15 @@ def _type_info(table):
         fbs.ValueType.sparse_tensor_type: (fbs.SparseTensorType, ir.SparseTensorType),
         fbs.ValueType.sequence_type: (fbs.SequenceType, ir.SequenceType),
         fbs.ValueType.optional_type: (fbs.OptionalType, ir.OptionalType),
+        fbs.ValueType.map_type: (fbs.MapType, MapType),
+        fbs.ValueType.opaque_type: (fbs.OpaqueType, _OPAQUE_TYPE),
     }
     if tag not in kinds:
-        raise ValueError(f"OFB2 type tag {tag} is not representable in ONNX IR.")
+        raise ValueError(f"OFB3 type tag {tag} is not representable in ONNX IR.")
     table_type, ir_type = kinds[tag]
     union = table.Value()
     if union is None:
-        raise ValueError(f"Missing payload for OFB2 type tag {tag}.")
+        raise ValueError(f"Missing payload for OFB3 type tag {tag}.")
     value = table_type()
     value.Init(union.Bytes, union.Pos)
     denotation = _text(table.Denotation())
@@ -650,9 +709,24 @@ def _type_info(table):
             ir_type(ir.DataType(value.ElemType()), denotation=denotation),
             _shape(value.Shape()),
         )
+    if tag == fbs.ValueType.opaque_type:
+        if ir_type is None:
+            raise ValueError("Decoding opaque types requires onnx-ir 1.2 or newer.")
+        return ir.TypeAndShape(
+            ir_type(_text(value.Domain()), _text(value.Name()), denotation=denotation),
+            None,
+        )
+    if tag == fbs.ValueType.map_type:
+        nested = _type_info(value.ValueType())
+        if nested.type is None:
+            raise ValueError("OFB3 map type is missing its value type.")
+        return ir.TypeAndShape(
+            MapType(_map_key_type(value.KeyType()), nested.type, denotation),
+            nested.shape,
+        )
     nested = _type_info(value.ElemType())
     if nested.type is None:
-        raise ValueError("OFB2 sequence/optional type is missing its element type.")
+        raise ValueError("OFB3 sequence/optional type is missing its element type.")
     return ir.TypeAndShape(ir_type(nested.type, denotation=denotation), nested.shape)
 
 
