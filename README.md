@@ -87,7 +87,8 @@ or cached constants.
 
 The schema retains ONNX map types, but ONNX IR does not support them. Use
 `fb.open_model()` to inspect map types directly without decoding into IR.
-Opaque types use `onnx_ir.OpaqueType` and require `onnx-ir` 1.2 or later.
+Opaque types are supported starting in onnx-flatbuffers 0.2.1 and require
+`onnx-ir` 1.2 or later.
 
 ## Contributing
 
