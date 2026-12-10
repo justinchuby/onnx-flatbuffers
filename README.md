@@ -77,13 +77,18 @@ Version 0.2.0 writes `OFB3` files and cannot read files written by version
 the intended reader version.
 
 The IR codec does not represent every ONNX field. It does not expose training
-graphs, sparse initializers, segmented tensors, map/opaque types, or arbitrary
+graphs, sparse initializers, segmented tensors, or arbitrary
 Python `meta` entries. Graph quantization annotations and function initializers
 are stored; function quantization annotations are not. A loaded function body
 uses the function's name rather than storing a separate graph name.
 Subgraphs inherit their enclosing model or function's opset imports. Value
 information stores shapes through tensor type variants, not as standalone shapes
 or cached constants.
+
+Use `fb.MapType(key_type, value_type)` for map values. Upstream ONNX IR does
+not implement map types or their protobuf serde; the adapter works with this
+FlatBuffers codec. Opaque types use `onnx_ir.OpaqueType` and require `onnx-ir`
+1.2 or later.
 
 ## Contributing
 

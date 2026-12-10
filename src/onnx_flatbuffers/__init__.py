@@ -1,4 +1,5 @@
 from .serde import (
+    MapType,
     RuntimeTensor,
     deserialize,
     load,
@@ -9,6 +10,7 @@ from .serde import (
 )
 
 __all__ = [
+    "MapType",
     "RuntimeTensor",
     "deserialize",
     "load",
