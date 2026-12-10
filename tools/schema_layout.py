@@ -26,7 +26,7 @@ TABLES = {
     "ValueInfo": ("ValueInfoProto", "name type doc_string metadata_props"),
     "Node": ("NodeProto", "name op_type domain overload input output attribute device_configurations doc_string metadata_props version"),
     "Graph": ("GraphProto", "name node initializer sparse_initializer input output value_info quantization_annotation doc_string metadata_props"),
-    "Function": ("FunctionProto", "name domain overload opset_import input output attribute node value_info doc_string metadata_props attribute_names reserved_12 reserved_13 initializer"),
+    "Function": ("FunctionProto", "name domain overload opset_import input output attribute node value_info doc_string metadata_props attribute_names initializer"),
     "Model": ("ModelProto", "ir_version opset_import producer_name producer_version domain model_version graph functions training_info configuration doc_string metadata_props"),
     "OpaqueType": ("TypeProto.Opaque", "domain name"),
 }
@@ -71,7 +71,5 @@ OVERRIDES = {
     ("TypeInfo", "value"): ("ValueType", tuple(TYPE_UNION)),
     ("Attribute", "value_is_none"): ("bool", ()),
     ("Node", "version"): ("int64", ()),
-    ("Function", "reserved_12"): ("string", (), "deprecated"),
-    ("Function", "reserved_13"): ("[TensorAnnotation]", (), "deprecated"),
     ("Function", "initializer"): ("[Tensor]", ()),
 }

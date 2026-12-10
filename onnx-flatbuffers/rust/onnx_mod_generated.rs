@@ -4534,7 +4534,7 @@ impl<'a> Function<'a> {
   pub const VT_DOC_STRING: flatbuffers::VOffsetT = 22;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 24;
   pub const VT_ATTRIBUTE_NAMES: flatbuffers::VOffsetT = 26;
-  pub const VT_INITIALIZER: flatbuffers::VOffsetT = 32;
+  pub const VT_INITIALIZER: flatbuffers::VOffsetT = 28;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {

@@ -2853,7 +2853,7 @@ class Function(object):
 
     # Function
     def Initializer(self, j: int) -> Optional[Tensor]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
         if o != 0:
             x = self._tab.Vector(o)
             x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
@@ -2865,18 +2865,18 @@ class Function(object):
 
     # Function
     def InitializerLength(self) -> int:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
         if o != 0:
             return self._tab.VectorLen(o)
         return 0
 
     # Function
     def InitializerIsNone(self) -> bool:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
         return o == 0
 
 def FunctionStart(builder: flatbuffers.Builder):
-    builder.StartObject(15)
+    builder.StartObject(13)
 
 def FunctionAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -2939,7 +2939,7 @@ def FunctionStartAttributeNamesVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
 def FunctionAddInitializer(builder: flatbuffers.Builder, initializer: int):
-    builder.PrependUOffsetTRelativeSlot(14, flatbuffers.number_types.UOffsetTFlags.py_type(initializer), 0)
+    builder.PrependUOffsetTRelativeSlot(12, flatbuffers.number_types.UOffsetTFlags.py_type(initializer), 0)
 
 def FunctionStartInitializerVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)

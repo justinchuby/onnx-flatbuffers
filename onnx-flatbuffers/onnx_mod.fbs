@@ -272,9 +272,7 @@ table Function {
   doc_string:string (id: 9);
   metadata_props:[StringStringEntry] (id: 10);
   attribute_names:[string] (id: 11);
-  reserved_12:string (id: 12, deprecated);
-  reserved_13:[TensorAnnotation] (id: 13, deprecated);
-  initializer:[Tensor] (id: 14);
+  initializer:[Tensor] (id: 12);
 }
 
 table Model {

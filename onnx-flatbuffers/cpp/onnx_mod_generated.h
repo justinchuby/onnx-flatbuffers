@@ -3417,7 +3417,7 @@ struct Function FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_DOC_STRING = 22,
     VT_METADATA_PROPS = 24,
     VT_ATTRIBUTE_NAMES = 26,
-    VT_INITIALIZER = 32
+    VT_INITIALIZER = 28
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -4834,9 +4834,7 @@ inline const ::flatbuffers::TypeTable *FunctionTypeTable() {
     { ::flatbuffers::ET_STRING, 0, -1 },
     { ::flatbuffers::ET_SEQUENCE, 1, 4 },
     { ::flatbuffers::ET_STRING, 1, -1 },
-    { ::flatbuffers::ET_STRING, 0, -1 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 5 },
-    { ::flatbuffers::ET_SEQUENCE, 1, 6 }
+    { ::flatbuffers::ET_SEQUENCE, 1, 5 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::OperatorSetIdTypeTable,
@@ -4844,7 +4842,6 @@ inline const ::flatbuffers::TypeTable *FunctionTypeTable() {
     onnx::NodeTypeTable,
     onnx::ValueInfoTypeTable,
     onnx::StringStringEntryTypeTable,
-    onnx::TensorAnnotationTypeTable,
     onnx::TensorTypeTable
   };
   static const char * const names[] = {
@@ -4860,12 +4857,10 @@ inline const ::flatbuffers::TypeTable *FunctionTypeTable() {
     "doc_string",
     "metadata_props",
     "attribute_names",
-    "reserved_12",
-    "reserved_13",
     "initializer"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 15, type_codes, type_refs, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 13, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }
