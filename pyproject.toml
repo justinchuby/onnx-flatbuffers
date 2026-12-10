@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "onnx-flatbuffers"
-version = "0.2.0"
+version = "0.2.1"
 description = "Flatbuffers schema and Python bindings for ONNX"
 authors = [
     {name = "ONNX Contributors", email = "onnx-technical-discuss@lists.lfaidata.foundation"},
