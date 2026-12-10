@@ -8,7 +8,8 @@ import numpy as np
 import onnx
 import onnx_ir as ir
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from onnx import TensorProto, ValueInfoProto, checker, helper, numpy_helper
 
 import onnx_flatbuffers as fb
@@ -16,28 +17,49 @@ import onnx_flatbuffers as fb
 
 def _model():
     weight = np.arange(6, dtype=np.float32).reshape(2, 3)
-    initializer = helper.make_tensor("weight", TensorProto.FLOAT, [2, 3], weight.ravel())
+    initializer = helper.make_tensor(
+        "weight", TensorProto.FLOAT, [2, 3], weight.ravel()
+    )
     constant = helper.make_node(
         "Constant", [], ["output"], value=numpy_helper.from_array(weight + 1)
     )
     branch = helper.make_graph(
-        [constant], "branch", [], [helper.make_tensor_value_info("output", TensorProto.FLOAT, [2, 3])]
+        [constant],
+        "branch",
+        [],
+        [helper.make_tensor_value_info("output", TensorProto.FLOAT, [2, 3])],
     )
     cond = helper.make_tensor_value_info("cond", TensorProto.BOOL, [])
     output = helper.make_tensor_value_info("result", TensorProto.FLOAT, ["batch", 3])
     graph = helper.make_graph(
-        [helper.make_node("If", ["cond"], ["result"], then_branch=branch, else_branch=branch)],
-        "graph", [cond], [output], [initializer],
+        [
+            helper.make_node(
+                "If", ["cond"], ["result"], then_branch=branch, else_branch=branch
+            )
+        ],
+        "graph",
+        [cond],
+        [output],
+        [initializer],
     )
     opset = helper.make_opsetid("", 23)
     function = helper.make_function(
-        "test", "ConstantFunction", [], ["output"], [constant], [opset],
+        "test",
+        "ConstantFunction",
+        [],
+        ["output"],
+        [constant],
+        [opset],
         attributes=["required"],
         attribute_protos=[
-            helper.make_attribute("default", numpy_helper.from_array(np.array(42, dtype=np.int64)))
+            helper.make_attribute(
+                "default", numpy_helper.from_array(np.array(42, dtype=np.int64))
+            )
         ],
     )
-    proto = helper.make_model(graph, opset_imports=[opset], functions=[function], producer_name="test")
+    proto = helper.make_model(
+        graph, opset_imports=[opset], functions=[function], producer_name="test"
+    )
     proto.metadata_props.add(key="origin", value="fixture")
     return ir.serde.deserialize_model(proto), weight
 
@@ -70,7 +92,9 @@ def test_mapped_graph_and_tensor_views(tmp_path):
 
     node = loaded.graph.node(0)
     for branch in ("then_branch", "else_branch"):
-        array_attr = node.attributes[branch].value.node(0).attributes["value"].value.numpy()
+        array_attr = (
+            node.attributes[branch].value.node(0).attributes["value"].value.numpy()
+        )
         assert _mapping(array_attr) is mapping
         np.testing.assert_array_equal(array_attr, expected + 1)
     function = loaded.functions[("test", "ConstantFunction", "")]
@@ -97,10 +121,14 @@ def test_mapped_graph_and_tensor_views(tmp_path):
 
 def test_binary_strings_and_packed_weights(tmp_path):
     payload = [b"\xff\x00", b"hello"]
-    strings = TensorProto(name="strings", data_type=TensorProto.STRING, dims=[2], string_data=payload)
+    strings = TensorProto(
+        name="strings", data_type=TensorProto.STRING, dims=[2], string_data=payload
+    )
     packed = helper.make_tensor("packed", TensorProto.UINT4, [3], [1, 2, 15])
     empty = numpy_helper.from_array(np.empty((0, 2), dtype=np.float64), "empty")
-    model = helper.make_model(helper.make_graph([], "g", [], [], [strings, packed, empty]))
+    model = helper.make_model(
+        helper.make_graph([], "g", [], [], [strings, packed, empty])
+    )
     path = tmp_path / "packed.onnx2"
     fb.save(ir.serde.deserialize_model(model), path)
     loaded = fb.load(path)
@@ -121,7 +149,9 @@ def test_nested_types_and_zero_valued_attributes():
     tensor.shape.dim.add(dim_value=0, denotation="DATA_BATCH")
     tensor.shape.dim.add(dim_param="width")
     tensor.shape.dim.add(denotation="UNKNOWN")
-    node = helper.make_node("Custom", ["x", ""], ["y"], domain="test", axis=0, alpha=-0.0)
+    node = helper.make_node(
+        "Custom", ["x", ""], ["y"], domain="test", axis=0, alpha=-0.0
+    )
     output = ValueInfoProto(name="y", type=value.type)
     proto = helper.make_model(
         helper.make_graph([node], "g", [value], [output]),
@@ -135,24 +165,48 @@ def test_nested_types_and_zero_valued_attributes():
 
 def test_function_input_value_info_and_zero_model_version():
     value = ir.Value(
-        name="x", type=ir.TensorType(ir.DataType.FLOAT), shape=ir.Shape(["batch"]),
-        doc_string="function input", metadata_props={"key": "value"},
+        name="x",
+        type=ir.TensorType(ir.DataType.FLOAT),
+        shape=ir.Shape(["batch"]),
+        doc_string="function input",
+        metadata_props={"key": "value"},
     )
-    node = ir.Node("", "Identity", [value], [ir.RefAttr("ref", "required", ir.AttributeType.INT)],
-                   outputs=[ir.Value(name="y")])
-    initializer = ir.Value(name="local", const_value=ir.Tensor(np.array(3, dtype=np.int64)))
+    node = ir.Node(
+        "",
+        "Identity",
+        [value],
+        [ir.RefAttr("ref", "required", ir.AttributeType.INT)],
+        outputs=[ir.Value(name="y")],
+    )
+    initializer = ir.Value(
+        name="local", const_value=ir.Tensor(np.array(3, dtype=np.int64))
+    )
     initializer.meta["quant_parameter_tensor_names"] = {"SCALE_TENSOR": "scale"}
     branch = ir.Graph([], [], nodes=[], opset_imports={"ignored": 1})
     function = ir.Function(
-        domain="test", name="Identity", overload="",
-        attributes=[ir.Attr("required", ir.AttributeType.INT, None, doc_string="required attribute"),
-                    ir.AttrGraph("branch", branch)],
-        graph=ir.Graph([value], node.outputs, nodes=[node], initializers=[initializer],
-                       opset_imports={"": 22}, name="function body"),
+        domain="test",
+        name="Identity",
+        overload="",
+        attributes=[
+            ir.Attr(
+                "required", ir.AttributeType.INT, None, doc_string="required attribute"
+            ),
+            ir.AttrGraph("branch", branch),
+        ],
+        graph=ir.Graph(
+            [value],
+            node.outputs,
+            nodes=[node],
+            initializers=[initializer],
+            opset_imports={"": 22},
+            name="function body",
+        ),
     )
     model = ir.Model(
         ir.Graph([], [], nodes=[], opset_imports={"": 23}),
-        ir_version=11, model_version=0, functions=[function],
+        ir_version=11,
+        model_version=0,
+        functions=[function],
     )
     loaded = fb.deserialize(fb.serialize(model))
     decoded = loaded.functions[("test", "Identity", "")]
@@ -171,7 +225,9 @@ def test_function_input_value_info_and_zero_model_version():
     local = decoded.graph.initializers["local"]
     assert local.const_value.numpy() == 3
     assert "quant_parameter_tensor_names" not in local.meta
-    assert decoded.attributes["branch"].value.opset_imports is decoded.graph.opset_imports
+    assert (
+        decoded.attributes["branch"].value.opset_imports is decoded.graph.opset_imports
+    )
     assert decoded.graph.opset_imports == {"": 22}
 
 
@@ -185,11 +241,18 @@ def test_reject_non_model(tmp_path):
     with pytest.raises(ValueError, match="OFB3"):
         fb.deserialize(b"\x08\x00\x00\x00OFB2" + b"\x00" * 8)
 
+
 def test_runtime_tensor_round_trip(tmp_path):
-    tensor = fb.RuntimeTensor("runtime-weight", ir.DataType.FLOAT, ir.Shape([2]),
-                              metadata_props={"source": "runtime"})
+    tensor = fb.RuntimeTensor(
+        "runtime-weight",
+        ir.DataType.FLOAT,
+        ir.Shape([2]),
+        metadata_props={"source": "runtime"},
+    )
     value = ir.Value(name="weight", const_value=tensor)
-    model = ir.Model(ir.Graph([], [value], nodes=[], initializers=[value]), ir_version=12)
+    model = ir.Model(
+        ir.Graph([], [value], nodes=[], initializers=[value]), ir_version=12
+    )
     path = tmp_path / "runtime.onnx2"
     fb.save(model, path)
     assert list(tmp_path.iterdir()) == [path]
@@ -215,11 +278,20 @@ def test_external_tensor_round_trip(tmp_path):
     sidecar = tmp_path / "weights.bin"
     attributes = model.functions[("test", "ConstantFunction", "")].attributes
     attributes["default"] = ir.AttrTensor(
-        "default", ir.ExternalTensor("weights.bin", 32, 8, ir.DataType.INT64, shape=ir.Shape([]), name="default")
+        "default",
+        ir.ExternalTensor(
+            "weights.bin", 32, 8, ir.DataType.INT64, shape=ir.Shape([]), name="default"
+        ),
     )
     value.const_value = ir.ExternalTensor(
-        "weights.bin", 8, 24, name=value.name, dtype=value.dtype, shape=value.shape,
-        doc_string="external weights", metadata_props={"origin": "sidecar"},
+        "weights.bin",
+        8,
+        24,
+        name=value.name,
+        dtype=value.dtype,
+        shape=value.shape,
+        doc_string="external weights",
+        metadata_props={"origin": "sidecar"},
     )
     path = tmp_path / "model.onnx2"
     fb.save(model, path)
@@ -239,7 +311,11 @@ def test_external_tensor_round_trip(tmp_path):
         assert tensor.doc_string == "external weights"
         assert tensor.metadata_props == {"origin": "sidecar"}
         np.testing.assert_array_equal(tensor.numpy(), weight)
-        default = result.functions[("test", "ConstantFunction", "")].attributes["default"].value
+        default = (
+            result.functions[("test", "ConstantFunction", "")]
+            .attributes["default"]
+            .value
+        )
         assert isinstance(default, ir.ExternalTensor)
         assert default.name == "default"
         assert default.numpy() == 42
@@ -250,15 +326,25 @@ def test_ir_multi_device_configuration_round_trip():
     node = helper.make_node("Identity", ["weight"], ["result"])
     out = helper.make_tensor_value_info("result", TensorProto.FLOAT, [2])
     graph = helper.make_graph([node], "g", [], [out], [value])
-    proto = helper.make_model(graph, ir_version=12, opset_imports=[helper.make_opsetid("", 23)])
+    proto = helper.make_model(
+        graph, ir_version=12, opset_imports=[helper.make_opsetid("", 23)]
+    )
     proto.configuration.add(name="cluster", num_devices=2, device=["cpu0", "cpu1"])
-    node_config = proto.graph.node[0].device_configurations.add(configuration_id="cluster", pipeline_stage=0)
+    node_config = proto.graph.node[0].device_configurations.add(
+        configuration_id="cluster", pipeline_stage=0
+    )
     spec = node_config.sharding_spec.add(tensor_name="weight", device=[0, 1])
     spec.index_to_device_group_map.add(key=0, value=[0, 1])
     spec.sharded_dim.add(axis=0).simple_sharding.add(dim_value=2, num_shards=2)
     model = fb.deserialize(fb.serialize(ir.serde.deserialize_model(proto)))
-    assert model.graph.node(0).device_configurations[0].configuration is model.device_configurations[0]
-    assert model.graph.node(0).device_configurations[0].sharding_specs[0].value is model.graph.initializers["weight"]
+    assert (
+        model.graph.node(0).device_configurations[0].configuration
+        is model.device_configurations[0]
+    )
+    assert (
+        model.graph.node(0).device_configurations[0].sharding_specs[0].value
+        is model.graph.initializers["weight"]
+    )
     rebuilt = ir.serde.serialize_model(model)
     assert rebuilt.configuration == proto.configuration
     assert rebuilt.graph.node[0].device_configurations == [node_config]
@@ -270,23 +356,55 @@ def test_direct_codec_without_proto(monkeypatch, tmp_path):
     def fail(*args, **kwargs):
         pytest.fail("Direct codec touched protobuf or ONNX IR proto serde.")
 
-    for name in ("serialize_model", "deserialize_model", "serialize_tensor", "deserialize_tensor"):
+    for name in (
+        "serialize_model",
+        "deserialize_model",
+        "serialize_tensor",
+        "deserialize_tensor",
+    ):
         monkeypatch.setattr(ir.serde, name, fail)
     monkeypatch.setattr(onnx, "ModelProto", fail)
 
-    weight = ir.Value(name="weight", shape=ir.Shape([2]), const_value=ir.Tensor(np.arange(2, dtype=np.float32)))
-    weight.meta["quant_parameter_tensor_names"] = {"SCALE_TENSOR": "scale"}
-    branch_node = ir.Node("", "Identity", [weight], outputs=[ir.Value(name="branch_out")])
-    branch = ir.Graph([], branch_node.outputs, nodes=[branch_node], opset_imports={"nested": 2}, name="branch")
-    sparse = SimpleNamespace(values=ir.Tensor(np.array([7], dtype=np.int8)), indices=ir.Tensor(np.array([0])), dims=(2,))
-    node = ir.Node(
-        "test", "Custom", [weight, None],
-        [ir.AttrGraph("branch", branch), ir.AttrSparseTensor("sparse", sparse)],
-        outputs=[ir.Value(name="out", shape=ir.Shape([]))], version=7,
+    weight = ir.Value(
+        name="weight",
+        shape=ir.Shape([2]),
+        const_value=ir.Tensor(np.arange(2, dtype=np.float32)),
     )
-    node.outputs[0].const_value = ir.Tensor(np.array(4, dtype=np.int64), name="constant")
+    weight.meta["quant_parameter_tensor_names"] = {"SCALE_TENSOR": "scale"}
+    branch_node = ir.Node(
+        "", "Identity", [weight], outputs=[ir.Value(name="branch_out")]
+    )
+    branch = ir.Graph(
+        [],
+        branch_node.outputs,
+        nodes=[branch_node],
+        opset_imports={"nested": 2},
+        name="branch",
+    )
+    sparse = SimpleNamespace(
+        values=ir.Tensor(np.array([7], dtype=np.int8)),
+        indices=ir.Tensor(np.array([0])),
+        dims=(2,),
+    )
+    node = ir.Node(
+        "test",
+        "Custom",
+        [weight, None],
+        [ir.AttrGraph("branch", branch), ir.AttrSparseTensor("sparse", sparse)],
+        outputs=[ir.Value(name="out", shape=ir.Shape([]))],
+        version=7,
+    )
+    node.outputs[0].const_value = ir.Tensor(
+        np.array(4, dtype=np.int64), name="constant"
+    )
     model = ir.Model(
-        ir.Graph([], node.outputs, nodes=[node], initializers=[weight], opset_imports={"test": 7}),
+        ir.Graph(
+            [],
+            node.outputs,
+            nodes=[node],
+            initializers=[weight],
+            opset_imports={"test": 7},
+        ),
         ir_version=12,
     )
     path = tmp_path / "direct.onnx2"
@@ -304,7 +422,9 @@ def test_direct_codec_without_proto(monkeypatch, tmp_path):
         assert initial.type is None
         assert initial.const_value.name == "weight"
         assert initial.meta["quant_parameter_tensor_names"] == {"SCALE_TENSOR": "scale"}
-        np.testing.assert_array_equal(decoded.attributes["sparse"].value.values.numpy(), [7])
+        np.testing.assert_array_equal(
+            decoded.attributes["sparse"].value.values.numpy(), [7]
+        )
         assert weight.const_value.name is None
 
 
@@ -324,7 +444,9 @@ def valid_models(draw):
         nodes = [helper.make_node("Identity", ["weight"], ["out"], doc_string=origin)]
         initializers = [weight]
     else:
-        nodes = [helper.make_node("Constant", [], ["out"], value=weight, doc_string=origin)]
+        nodes = [
+            helper.make_node("Constant", [], ["out"], value=weight, doc_string=origin)
+        ]
         initializers = []
     for index in range(draw(st.integers(0, 5))):
         previous = output.name
@@ -349,28 +471,47 @@ def test_property_valid_model_round_trip(example):
     checker.check_model(rebuilt)
     original = ir.serde.serialize_model(model)
     tensor = (
-        loaded.graph.initializers["weight"].const_value if initializer
+        loaded.graph.initializers["weight"].const_value
+        if initializer
         else loaded.graph.node(0).attributes["value"].value
     )
     np.testing.assert_array_equal(tensor.numpy(), expected)
     # Normalize only the representational difference between typed and raw tensor data.
     for candidate in (original, rebuilt):
-        t = candidate.graph.initializer[0] if initializer else candidate.graph.node[0].attribute[0].t
-        for field in ("raw_data", "float_data", "double_data", "int32_data", "int64_data"):
+        t = (
+            candidate.graph.initializer[0]
+            if initializer
+            else candidate.graph.node[0].attribute[0].t
+        )
+        for field in (
+            "raw_data",
+            "float_data",
+            "double_data",
+            "int32_data",
+            "int64_data",
+        ):
             t.ClearField(field)
     assert rebuilt == original
 
 
-@pytest.mark.skipif(not os.environ.get("ONNX_FB_LARGE_TEST"), reason="opt-in 2 GiB integration test")
+@pytest.mark.skipif(
+    not os.environ.get("ONNX_FB_LARGE_TEST"), reason="opt-in 2 GiB integration test"
+)
 def test_native_vector64_beyond_two_gib(tmp_path):
     size = (1 << 31) + 32
     head = np.zeros(size, dtype=np.uint8)
     head[0], head[-1] = 13, 19
     values = [
         ir.Value(name="head", const_value=ir.Tensor(head, name="head")),
-        ir.Value(name="tail", const_value=ir.Tensor(np.array([23, 29], dtype=np.uint8), name="tail")),
+        ir.Value(
+            name="tail",
+            const_value=ir.Tensor(np.array([23, 29], dtype=np.uint8), name="tail"),
+        ),
     ]
-    model = ir.Model(ir.Graph([], values, nodes=[], initializers=values, opset_imports={"": 23}), ir_version=10)
+    model = ir.Model(
+        ir.Graph([], values, nodes=[], initializers=values, opset_imports={"": 23}),
+        ir_version=10,
+    )
     path = tmp_path / "large.onnx2"
     try:
         fb.save(model, path)

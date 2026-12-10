@@ -1,17 +1,35 @@
 """Append-only OFB2 field order. A union occupies two slots."""
 
 TABLES = {
-    "Attribute": ("AttributeProto", "name ref_attr_name doc_string type f i s t g sparse_tensor tp floats ints strings tensors graphs sparse_tensors types value_is_none"),
+    "Attribute": (
+        "AttributeProto",
+        "name ref_attr_name doc_string type f i s t g sparse_tensor tp floats ints strings tensors graphs sparse_tensors types value_is_none",
+    ),
     "IntIntListEntry": ("IntIntListEntryProto", "key value"),
-    "NodeDeviceConfiguration": ("NodeDeviceConfigurationProto", "configuration_id sharding_spec pipeline_stage"),
-    "ShardingSpec": ("ShardingSpecProto", "tensor_name device index_to_device_group_map sharded_dim"),
+    "NodeDeviceConfiguration": (
+        "NodeDeviceConfigurationProto",
+        "configuration_id sharding_spec pipeline_stage",
+    ),
+    "ShardingSpec": (
+        "ShardingSpecProto",
+        "tensor_name device index_to_device_group_map sharded_dim",
+    ),
     "ShardedDim": ("ShardedDimProto", "axis simple_sharding"),
     "SimpleShardedDim": ("SimpleShardedDimProto", "dim num_shards"),
-    "TrainingInfo": ("TrainingInfoProto", "initialization algorithm initialization_binding update_binding"),
+    "TrainingInfo": (
+        "TrainingInfoProto",
+        "initialization algorithm initialization_binding update_binding",
+    ),
     "DeviceConfiguration": ("DeviceConfigurationProto", "name num_devices device"),
     "StringStringEntry": ("StringStringEntryProto", "key value"),
-    "TensorAnnotation": ("TensorAnnotation", "tensor_name quant_parameter_tensor_names"),
-    "Tensor": ("TensorProto", "name doc_string dims data_type string_data metadata_props raw_data64 external_data"),
+    "TensorAnnotation": (
+        "TensorAnnotation",
+        "tensor_name quant_parameter_tensor_names",
+    ),
+    "Tensor": (
+        "TensorProto",
+        "name doc_string dims data_type string_data metadata_props raw_data64 external_data",
+    ),
     "ExternalData": (None, "location offset length extras"),
     "SparseTensor": ("SparseTensorProto", "values indices dims"),
     "Shape": ("TensorShapeProto", "dim"),
@@ -24,10 +42,22 @@ TABLES = {
     "SparseTensorType": ("TypeProto.SparseTensor", "elem_type shape"),
     "OperatorSetId": ("OperatorSetIdProto", "domain version"),
     "ValueInfo": ("ValueInfoProto", "name type doc_string metadata_props"),
-    "Node": ("NodeProto", "name op_type domain overload input output attribute device_configurations doc_string metadata_props version"),
-    "Graph": ("GraphProto", "name node initializer sparse_initializer input output value_info quantization_annotation doc_string metadata_props"),
-    "Function": ("FunctionProto", "name domain overload opset_import input output attribute node value_info doc_string metadata_props attribute_names initializer"),
-    "Model": ("ModelProto", "ir_version opset_import producer_name producer_version domain model_version graph functions training_info configuration doc_string metadata_props"),
+    "Node": (
+        "NodeProto",
+        "name op_type domain overload input output attribute device_configurations doc_string metadata_props version",
+    ),
+    "Graph": (
+        "GraphProto",
+        "name node initializer sparse_initializer input output value_info quantization_annotation doc_string metadata_props",
+    ),
+    "Function": (
+        "FunctionProto",
+        "name domain overload opset_import input output attribute node value_info doc_string metadata_props attribute_names initializer",
+    ),
+    "Model": (
+        "ModelProto",
+        "ir_version opset_import producer_name producer_version domain model_version graph functions training_info configuration doc_string metadata_props",
+    ),
     "OpaqueType": ("TypeProto.Opaque", "domain name"),
 }
 
@@ -35,7 +65,14 @@ TABLES = {
 # type-specific encodings or segmented storage.
 EXCLUDED_MESSAGES = {"TensorProto.Segment"}
 EXCLUDED_FIELDS = {
-    "TensorProto": {"segment", "float_data", "int32_data", "int64_data", "double_data", "uint64_data"},
+    "TensorProto": {
+        "segment",
+        "float_data",
+        "int32_data",
+        "int64_data",
+        "double_data",
+        "uint64_data",
+    },
 }
 
 # Protobuf oneofs are grouped explicitly; keep the existing FlatBuffers union tags.
