@@ -85,10 +85,9 @@ Subgraphs inherit their enclosing model or function's opset imports. Value
 information stores shapes through tensor type variants, not as standalone shapes
 or cached constants.
 
-Use `fb.MapType(key_type, value_type)` for map values. Upstream ONNX IR does
-not implement map types or their protobuf serde; the adapter works with this
-FlatBuffers codec. Opaque types use `onnx_ir.OpaqueType` and require `onnx-ir`
-1.2 or later.
+The schema retains ONNX map types, but ONNX IR does not support them. Use
+`fb.open_model()` to inspect map types directly without decoding into IR.
+Opaque types use `onnx_ir.OpaqueType` and require `onnx-ir` 1.2 or later.
 
 ## Contributing
 
