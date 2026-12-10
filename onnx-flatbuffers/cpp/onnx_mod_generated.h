@@ -48,9 +48,6 @@ struct TensorAnnotationBuilder;
 struct Tensor;
 struct TensorBuilder;
 
-struct TensorSegment;
-struct TensorSegmentBuilder;
-
 struct SparseTensor;
 struct SparseTensorBuilder;
 
@@ -123,8 +120,6 @@ inline const ::flatbuffers::TypeTable *StringStringEntryTypeTable();
 inline const ::flatbuffers::TypeTable *TensorAnnotationTypeTable();
 
 inline const ::flatbuffers::TypeTable *TensorTypeTable();
-
-inline const ::flatbuffers::TypeTable *TensorSegmentTypeTable();
 
 inline const ::flatbuffers::TypeTable *SparseTensorTypeTable();
 
@@ -1796,14 +1791,8 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_RAW_DATA64 = 16,
     VT_EXTERNAL_DATA = 18,
     VT_DATA_LOCATION = 20,
-    VT_SEGMENT = 22,
-    VT_FLOAT_DATA = 24,
-    VT_INT32_DATA = 26,
-    VT_INT64_DATA = 28,
-    VT_DOUBLE_DATA = 30,
-    VT_UINT64_DATA = 32,
-    VT_IR_ORIGINAL_NAME = 34,
-    VT_IR_ORIGINAL_NAME_IS_NONE = 36
+    VT_IR_ORIGINAL_NAME = 22,
+    VT_IR_ORIGINAL_NAME_IS_NONE = 24
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -1859,42 +1848,6 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_data_location(onnx::TensorDataLocation _data_location = static_cast<onnx::TensorDataLocation>(0)) {
     return SetField<uint8_t>(VT_DATA_LOCATION, static_cast<uint8_t>(_data_location), 0);
   }
-  const onnx::TensorSegment *segment() const {
-    return GetPointer<const onnx::TensorSegment *>(VT_SEGMENT);
-  }
-  onnx::TensorSegment *mutable_segment() {
-    return GetPointer<onnx::TensorSegment *>(VT_SEGMENT);
-  }
-  const ::flatbuffers::Vector<float> *float_data() const {
-    return GetPointer<const ::flatbuffers::Vector<float> *>(VT_FLOAT_DATA);
-  }
-  ::flatbuffers::Vector<float> *mutable_float_data() {
-    return GetPointer<::flatbuffers::Vector<float> *>(VT_FLOAT_DATA);
-  }
-  const ::flatbuffers::Vector<int32_t> *int32_data() const {
-    return GetPointer<const ::flatbuffers::Vector<int32_t> *>(VT_INT32_DATA);
-  }
-  ::flatbuffers::Vector<int32_t> *mutable_int32_data() {
-    return GetPointer<::flatbuffers::Vector<int32_t> *>(VT_INT32_DATA);
-  }
-  const ::flatbuffers::Vector<int64_t> *int64_data() const {
-    return GetPointer<const ::flatbuffers::Vector<int64_t> *>(VT_INT64_DATA);
-  }
-  ::flatbuffers::Vector<int64_t> *mutable_int64_data() {
-    return GetPointer<::flatbuffers::Vector<int64_t> *>(VT_INT64_DATA);
-  }
-  const ::flatbuffers::Vector<double> *double_data() const {
-    return GetPointer<const ::flatbuffers::Vector<double> *>(VT_DOUBLE_DATA);
-  }
-  ::flatbuffers::Vector<double> *mutable_double_data() {
-    return GetPointer<::flatbuffers::Vector<double> *>(VT_DOUBLE_DATA);
-  }
-  const ::flatbuffers::Vector<uint64_t> *uint64_data() const {
-    return GetPointer<const ::flatbuffers::Vector<uint64_t> *>(VT_UINT64_DATA);
-  }
-  ::flatbuffers::Vector<uint64_t> *mutable_uint64_data() {
-    return GetPointer<::flatbuffers::Vector<uint64_t> *>(VT_UINT64_DATA);
-  }
   const ::flatbuffers::String *ir_original_name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_IR_ORIGINAL_NAME);
   }
@@ -1928,18 +1881,6 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyVector(external_data()) &&
            verifier.VerifyVectorOfTables(external_data()) &&
            VerifyField<uint8_t>(verifier, VT_DATA_LOCATION, 1) &&
-           VerifyOffset(verifier, VT_SEGMENT) &&
-           verifier.VerifyTable(segment()) &&
-           VerifyOffset(verifier, VT_FLOAT_DATA) &&
-           verifier.VerifyVector(float_data()) &&
-           VerifyOffset(verifier, VT_INT32_DATA) &&
-           verifier.VerifyVector(int32_data()) &&
-           VerifyOffset(verifier, VT_INT64_DATA) &&
-           verifier.VerifyVector(int64_data()) &&
-           VerifyOffset(verifier, VT_DOUBLE_DATA) &&
-           verifier.VerifyVector(double_data()) &&
-           VerifyOffset(verifier, VT_UINT64_DATA) &&
-           verifier.VerifyVector(uint64_data()) &&
            VerifyOffset(verifier, VT_IR_ORIGINAL_NAME) &&
            verifier.VerifyString(ir_original_name()) &&
            VerifyField<uint8_t>(verifier, VT_IR_ORIGINAL_NAME_IS_NONE, 1) &&
@@ -1978,24 +1919,6 @@ struct TensorBuilder {
   void add_data_location(onnx::TensorDataLocation data_location) {
     fbb_.AddElement<uint8_t>(Tensor::VT_DATA_LOCATION, static_cast<uint8_t>(data_location), 0);
   }
-  void add_segment(::flatbuffers::Offset<onnx::TensorSegment> segment) {
-    fbb_.AddOffset(Tensor::VT_SEGMENT, segment);
-  }
-  void add_float_data(::flatbuffers::Offset<::flatbuffers::Vector<float>> float_data) {
-    fbb_.AddOffset(Tensor::VT_FLOAT_DATA, float_data);
-  }
-  void add_int32_data(::flatbuffers::Offset<::flatbuffers::Vector<int32_t>> int32_data) {
-    fbb_.AddOffset(Tensor::VT_INT32_DATA, int32_data);
-  }
-  void add_int64_data(::flatbuffers::Offset<::flatbuffers::Vector<int64_t>> int64_data) {
-    fbb_.AddOffset(Tensor::VT_INT64_DATA, int64_data);
-  }
-  void add_double_data(::flatbuffers::Offset<::flatbuffers::Vector<double>> double_data) {
-    fbb_.AddOffset(Tensor::VT_DOUBLE_DATA, double_data);
-  }
-  void add_uint64_data(::flatbuffers::Offset<::flatbuffers::Vector<uint64_t>> uint64_data) {
-    fbb_.AddOffset(Tensor::VT_UINT64_DATA, uint64_data);
-  }
   void add_ir_original_name(::flatbuffers::Offset<::flatbuffers::String> ir_original_name) {
     fbb_.AddOffset(Tensor::VT_IR_ORIGINAL_NAME, ir_original_name);
   }
@@ -2024,23 +1947,11 @@ inline ::flatbuffers::Offset<Tensor> CreateTensor(
     ::flatbuffers::Offset64<::flatbuffers::Vector64<uint8_t>> raw_data64 = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>>> external_data = 0,
     onnx::TensorDataLocation data_location = onnx::TensorDataLocation::DEFAULT,
-    ::flatbuffers::Offset<onnx::TensorSegment> segment = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<float>> float_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<int32_t>> int32_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<int64_t>> int64_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<double>> double_data = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<uint64_t>> uint64_data = 0,
     ::flatbuffers::Offset<::flatbuffers::String> ir_original_name = 0,
     bool ir_original_name_is_none = false) {
   TensorBuilder builder_(_fbb);
   builder_.add_raw_data64(raw_data64);
   builder_.add_ir_original_name(ir_original_name);
-  builder_.add_uint64_data(uint64_data);
-  builder_.add_double_data(double_data);
-  builder_.add_int64_data(int64_data);
-  builder_.add_int32_data(int32_data);
-  builder_.add_float_data(float_data);
-  builder_.add_segment(segment);
   builder_.add_external_data(external_data);
   builder_.add_metadata_props(metadata_props);
   builder_.add_string_data(string_data);
@@ -2069,12 +1980,6 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
     const std::vector<uint8_t> *raw_data64 = nullptr,
     const std::vector<::flatbuffers::Offset<onnx::StringStringEntry>> *external_data = nullptr,
     onnx::TensorDataLocation data_location = onnx::TensorDataLocation::DEFAULT,
-    ::flatbuffers::Offset<onnx::TensorSegment> segment = 0,
-    const std::vector<float> *float_data = nullptr,
-    const std::vector<int32_t> *int32_data = nullptr,
-    const std::vector<int64_t> *int64_data = nullptr,
-    const std::vector<double> *double_data = nullptr,
-    const std::vector<uint64_t> *uint64_data = nullptr,
     const char *ir_original_name = nullptr,
     bool ir_original_name_is_none = false) {
   auto raw_data64__ = raw_data64 ? _fbb.CreateVector64(*raw_data64) : 0;
@@ -2084,11 +1989,6 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
   auto string_data__ = string_data ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*string_data) : 0;
   auto metadata_props__ = metadata_props ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*metadata_props) : 0;
   auto external_data__ = external_data ? _fbb.CreateVector<::flatbuffers::Offset<onnx::StringStringEntry>>(*external_data) : 0;
-  auto float_data__ = float_data ? _fbb.CreateVector<float>(*float_data) : 0;
-  auto int32_data__ = int32_data ? _fbb.CreateVector<int32_t>(*int32_data) : 0;
-  auto int64_data__ = int64_data ? _fbb.CreateVector<int64_t>(*int64_data) : 0;
-  auto double_data__ = double_data ? _fbb.CreateVector<double>(*double_data) : 0;
-  auto uint64_data__ = uint64_data ? _fbb.CreateVector<uint64_t>(*uint64_data) : 0;
   auto ir_original_name__ = ir_original_name ? _fbb.CreateString(ir_original_name) : 0;
   return onnx::CreateTensor(
       _fbb,
@@ -2101,84 +2001,9 @@ inline ::flatbuffers::Offset<Tensor> CreateTensorDirect(
       raw_data64__,
       external_data__,
       data_location,
-      segment,
-      float_data__,
-      int32_data__,
-      int64_data__,
-      double_data__,
-      uint64_data__,
       ir_original_name__,
       ir_original_name_is_none);
 }
-
-struct TensorSegment FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
-  typedef TensorSegmentBuilder Builder;
-  struct Traits;
-  static const ::flatbuffers::TypeTable *MiniReflectTypeTable() {
-    return TensorSegmentTypeTable();
-  }
-  static FLATBUFFERS_CONSTEXPR_CPP11 const char *GetFullyQualifiedName() {
-    return "onnx.TensorSegment";
-  }
-  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
-    VT_BEGIN = 4,
-    VT_END = 6
-  };
-  int64_t begin() const {
-    return GetField<int64_t>(VT_BEGIN, 0);
-  }
-  bool mutate_begin(int64_t _begin = 0) {
-    return SetField<int64_t>(VT_BEGIN, _begin, 0);
-  }
-  int64_t end() const {
-    return GetField<int64_t>(VT_END, 0);
-  }
-  bool mutate_end(int64_t _end = 0) {
-    return SetField<int64_t>(VT_END, _end, 0);
-  }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
-    return VerifyTableStart(verifier) &&
-           VerifyField<int64_t>(verifier, VT_BEGIN, 8) &&
-           VerifyField<int64_t>(verifier, VT_END, 8) &&
-           verifier.EndTable();
-  }
-};
-
-struct TensorSegmentBuilder {
-  typedef TensorSegment Table;
-  ::flatbuffers::FlatBufferBuilder64 &fbb_;
-  ::flatbuffers::uoffset_t start_;
-  void add_begin(int64_t begin) {
-    fbb_.AddElement<int64_t>(TensorSegment::VT_BEGIN, begin, 0);
-  }
-  void add_end(int64_t end) {
-    fbb_.AddElement<int64_t>(TensorSegment::VT_END, end, 0);
-  }
-  explicit TensorSegmentBuilder(::flatbuffers::FlatBufferBuilder64 &_fbb)
-        : fbb_(_fbb) {
-    start_ = fbb_.StartTable();
-  }
-  ::flatbuffers::Offset<TensorSegment> Finish() {
-    const auto end = fbb_.EndTable(start_);
-    auto o = ::flatbuffers::Offset<TensorSegment>(end);
-    return o;
-  }
-};
-
-inline ::flatbuffers::Offset<TensorSegment> CreateTensorSegment(
-    ::flatbuffers::FlatBufferBuilder64 &_fbb,
-    int64_t begin = 0,
-    int64_t end = 0) {
-  TensorSegmentBuilder builder_(_fbb);
-  builder_.add_end(end);
-  builder_.add_begin(begin);
-  return builder_.Finish();
-}
-
-struct TensorSegment::Traits {
-  using type = TensorSegment;
-  static auto constexpr Create = CreateTensorSegment;
-};
 
 struct SparseTensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef SparseTensorBuilder Builder;
@@ -4876,20 +4701,13 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     { ::flatbuffers::ET_UCHAR, 1, -1 },
     { ::flatbuffers::ET_SEQUENCE, 1, 1 },
     { ::flatbuffers::ET_UCHAR, 0, 2 },
-    { ::flatbuffers::ET_SEQUENCE, 0, 3 },
-    { ::flatbuffers::ET_FLOAT, 1, -1 },
-    { ::flatbuffers::ET_INT, 1, -1 },
-    { ::flatbuffers::ET_LONG, 1, -1 },
-    { ::flatbuffers::ET_DOUBLE, 1, -1 },
-    { ::flatbuffers::ET_ULONG, 1, -1 },
     { ::flatbuffers::ET_STRING, 0, -1 },
     { ::flatbuffers::ET_BOOL, 0, -1 }
   };
   static const ::flatbuffers::TypeFunction type_refs[] = {
     onnx::DataTypeTypeTable,
     onnx::StringStringEntryTypeTable,
-    onnx::TensorDataLocationTypeTable,
-    onnx::TensorSegmentTypeTable
+    onnx::TensorDataLocationTypeTable
   };
   static const char * const names[] = {
     "name",
@@ -4901,32 +4719,11 @@ inline const ::flatbuffers::TypeTable *TensorTypeTable() {
     "raw_data64",
     "external_data",
     "data_location",
-    "segment",
-    "float_data",
-    "int32_data",
-    "int64_data",
-    "double_data",
-    "uint64_data",
     "ir_original_name",
     "ir_original_name_is_none"
   };
   static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 17, type_codes, type_refs, nullptr, nullptr, names
-  };
-  return &tt;
-}
-
-inline const ::flatbuffers::TypeTable *TensorSegmentTypeTable() {
-  static const ::flatbuffers::TypeCode type_codes[] = {
-    { ::flatbuffers::ET_LONG, 0, -1 },
-    { ::flatbuffers::ET_LONG, 0, -1 }
-  };
-  static const char * const names[] = {
-    "begin",
-    "end"
-  };
-  static const ::flatbuffers::TypeTable tt = {
-    ::flatbuffers::ST_TABLE, 2, type_codes, nullptr, nullptr, nullptr, names
+    ::flatbuffers::ST_TABLE, 11, type_codes, type_refs, nullptr, nullptr, names
   };
   return &tt;
 }

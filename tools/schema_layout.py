@@ -11,8 +11,7 @@ TABLES = {
     "DeviceConfiguration": ("DeviceConfigurationProto", "name num_devices device"),
     "StringStringEntry": ("StringStringEntryProto", "key value"),
     "TensorAnnotation": ("TensorAnnotation", "tensor_name quant_parameter_tensor_names"),
-    "Tensor": ("TensorProto", "name doc_string dims data_type string_data metadata_props raw_data64 external_data data_location segment float_data int32_data int64_data double_data uint64_data ir_original_name ir_original_name_is_none"),
-    "TensorSegment": ("TensorProto.Segment", "begin end"),
+    "Tensor": ("TensorProto", "name doc_string dims data_type string_data metadata_props raw_data64 external_data data_location ir_original_name ir_original_name_is_none"),
     "SparseTensor": ("SparseTensorProto", "values indices dims"),
     "Shape": ("TensorShapeProto", "dim"),
     "Dimension": ("TensorShapeProto.Dimension", "value denotation"),
@@ -30,6 +29,13 @@ TABLES = {
     "Function": ("FunctionProto", "name domain overload opset_import input output attribute node value_info doc_string metadata_props attribute_names graph_name quantization_annotation initializer"),
     "Model": ("ModelProto", "ir_version opset_import producer_name producer_version domain model_version graph functions training_info configuration doc_string metadata_props"),
     "OpaqueType": ("TypeProto.Opaque", "domain name"),
+}
+
+# The direct IR codec uses vector64 for numeric tensors, not protobuf's
+# type-specific encodings or segmented storage.
+EXCLUDED_MESSAGES = {"TensorProto.Segment"}
+EXCLUDED_FIELDS = {
+    "TensorProto": {"segment", "float_data", "int32_data", "int64_data", "double_data", "uint64_data"},
 }
 
 # Protobuf oneofs are grouped explicitly; keep the existing FlatBuffers union tags.

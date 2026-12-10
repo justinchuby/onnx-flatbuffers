@@ -2406,14 +2406,8 @@ impl<'a> Tensor<'a> {
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 14;
   pub const VT_EXTERNAL_DATA: flatbuffers::VOffsetT = 18;
   pub const VT_DATA_LOCATION: flatbuffers::VOffsetT = 20;
-  pub const VT_SEGMENT: flatbuffers::VOffsetT = 22;
-  pub const VT_FLOAT_DATA: flatbuffers::VOffsetT = 24;
-  pub const VT_INT32_DATA: flatbuffers::VOffsetT = 26;
-  pub const VT_INT64_DATA: flatbuffers::VOffsetT = 28;
-  pub const VT_DOUBLE_DATA: flatbuffers::VOffsetT = 30;
-  pub const VT_UINT64_DATA: flatbuffers::VOffsetT = 32;
-  pub const VT_IR_ORIGINAL_NAME: flatbuffers::VOffsetT = 34;
-  pub const VT_IR_ORIGINAL_NAME_IS_NONE: flatbuffers::VOffsetT = 36;
+  pub const VT_IR_ORIGINAL_NAME: flatbuffers::VOffsetT = 22;
+  pub const VT_IR_ORIGINAL_NAME_IS_NONE: flatbuffers::VOffsetT = 24;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2426,12 +2420,6 @@ impl<'a> Tensor<'a> {
   ) -> flatbuffers::WIPOffset<Tensor<'bldr>> {
     let mut builder = TensorBuilder::new(_fbb);
     if let Some(x) = args.ir_original_name { builder.add_ir_original_name(x); }
-    if let Some(x) = args.uint64_data { builder.add_uint64_data(x); }
-    if let Some(x) = args.double_data { builder.add_double_data(x); }
-    if let Some(x) = args.int64_data { builder.add_int64_data(x); }
-    if let Some(x) = args.int32_data { builder.add_int32_data(x); }
-    if let Some(x) = args.float_data { builder.add_float_data(x); }
-    if let Some(x) = args.segment { builder.add_segment(x); }
     if let Some(x) = args.external_data { builder.add_external_data(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.string_data { builder.add_string_data(x); }
@@ -2502,48 +2490,6 @@ impl<'a> Tensor<'a> {
     unsafe { self._tab.get::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, Some(TensorDataLocation::DEFAULT)).unwrap()}
   }
   #[inline]
-  pub fn segment(&self) -> Option<TensorSegment<'a>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<TensorSegment>>(Tensor::VT_SEGMENT, None)}
-  }
-  #[inline]
-  pub fn float_data(&self) -> Option<flatbuffers::Vector<'a, f32>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, f32>>>(Tensor::VT_FLOAT_DATA, None)}
-  }
-  #[inline]
-  pub fn int32_data(&self) -> Option<flatbuffers::Vector<'a, i32>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, i32>>>(Tensor::VT_INT32_DATA, None)}
-  }
-  #[inline]
-  pub fn int64_data(&self) -> Option<flatbuffers::Vector<'a, i64>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, i64>>>(Tensor::VT_INT64_DATA, None)}
-  }
-  #[inline]
-  pub fn double_data(&self) -> Option<flatbuffers::Vector<'a, f64>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, f64>>>(Tensor::VT_DOUBLE_DATA, None)}
-  }
-  #[inline]
-  pub fn uint64_data(&self) -> Option<flatbuffers::Vector<'a, u64>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, u64>>>(Tensor::VT_UINT64_DATA, None)}
-  }
-  #[inline]
   pub fn ir_original_name(&self) -> Option<&'a str> {
     // Safety:
     // Created from valid Table for this object
@@ -2574,12 +2520,6 @@ impl flatbuffers::Verifiable for Tensor<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("external_data", Self::VT_EXTERNAL_DATA, false)?
      .visit_field::<TensorDataLocation>("data_location", Self::VT_DATA_LOCATION, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<TensorSegment>>("segment", Self::VT_SEGMENT, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, f32>>>("float_data", Self::VT_FLOAT_DATA, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, i32>>>("int32_data", Self::VT_INT32_DATA, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, i64>>>("int64_data", Self::VT_INT64_DATA, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, f64>>>("double_data", Self::VT_DOUBLE_DATA, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, u64>>>("uint64_data", Self::VT_UINT64_DATA, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("ir_original_name", Self::VT_IR_ORIGINAL_NAME, false)?
      .visit_field::<bool>("ir_original_name_is_none", Self::VT_IR_ORIGINAL_NAME_IS_NONE, false)?
      .finish();
@@ -2595,12 +2535,6 @@ pub struct TensorArgs<'a> {
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
     pub external_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
     pub data_location: TensorDataLocation,
-    pub segment: Option<flatbuffers::WIPOffset<TensorSegment<'a>>>,
-    pub float_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, f32>>>,
-    pub int32_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, i32>>>,
-    pub int64_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, i64>>>,
-    pub double_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, f64>>>,
-    pub uint64_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, u64>>>,
     pub ir_original_name: Option<flatbuffers::WIPOffset<&'a str>>,
     pub ir_original_name_is_none: bool,
 }
@@ -2616,12 +2550,6 @@ impl<'a> Default for TensorArgs<'a> {
       metadata_props: None,
       external_data: None,
       data_location: TensorDataLocation::DEFAULT,
-      segment: None,
-      float_data: None,
-      int32_data: None,
-      int64_data: None,
-      double_data: None,
-      uint64_data: None,
       ir_original_name: None,
       ir_original_name_is_none: false,
     }
@@ -2666,30 +2594,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TensorBuilder<'a, 'b, A> {
     self.fbb_.push_slot::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, data_location, TensorDataLocation::DEFAULT);
   }
   #[inline]
-  pub fn add_segment(&mut self, segment: flatbuffers::WIPOffset<TensorSegment<'b >>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<TensorSegment>>(Tensor::VT_SEGMENT, segment);
-  }
-  #[inline]
-  pub fn add_float_data(&mut self, float_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , f32>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_FLOAT_DATA, float_data);
-  }
-  #[inline]
-  pub fn add_int32_data(&mut self, int32_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , i32>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_INT32_DATA, int32_data);
-  }
-  #[inline]
-  pub fn add_int64_data(&mut self, int64_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , i64>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_INT64_DATA, int64_data);
-  }
-  #[inline]
-  pub fn add_double_data(&mut self, double_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , f64>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_DOUBLE_DATA, double_data);
-  }
-  #[inline]
-  pub fn add_uint64_data(&mut self, uint64_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , u64>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_UINT64_DATA, uint64_data);
-  }
-  #[inline]
   pub fn add_ir_original_name(&mut self, ir_original_name: flatbuffers::WIPOffset<&'b  str>) {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_IR_ORIGINAL_NAME, ir_original_name);
   }
@@ -2723,128 +2627,8 @@ impl core::fmt::Debug for Tensor<'_> {
       ds.field("metadata_props", &self.metadata_props());
       ds.field("external_data", &self.external_data());
       ds.field("data_location", &self.data_location());
-      ds.field("segment", &self.segment());
-      ds.field("float_data", &self.float_data());
-      ds.field("int32_data", &self.int32_data());
-      ds.field("int64_data", &self.int64_data());
-      ds.field("double_data", &self.double_data());
-      ds.field("uint64_data", &self.uint64_data());
       ds.field("ir_original_name", &self.ir_original_name());
       ds.field("ir_original_name_is_none", &self.ir_original_name_is_none());
-      ds.finish()
-  }
-}
-pub enum TensorSegmentOffset {}
-#[derive(Copy, Clone, PartialEq)]
-
-pub struct TensorSegment<'a> {
-  pub _tab: flatbuffers::Table<'a>,
-}
-
-impl<'a> flatbuffers::Follow<'a> for TensorSegment<'a> {
-  type Inner = TensorSegment<'a>;
-  #[inline]
-  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
-    Self { _tab: flatbuffers::Table::new(buf, loc) }
-  }
-}
-
-impl<'a> TensorSegment<'a> {
-  pub const VT_BEGIN: flatbuffers::VOffsetT = 4;
-  pub const VT_END: flatbuffers::VOffsetT = 6;
-
-  #[inline]
-  pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
-    TensorSegment { _tab: table }
-  }
-  #[allow(unused_mut)]
-  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: flatbuffers::Allocator + 'bldr>(
-    _fbb: &'mut_bldr mut flatbuffers::FlatBufferBuilder<'bldr, A>,
-    args: &'args TensorSegmentArgs
-  ) -> flatbuffers::WIPOffset<TensorSegment<'bldr>> {
-    let mut builder = TensorSegmentBuilder::new(_fbb);
-    builder.add_end(args.end);
-    builder.add_begin(args.begin);
-    builder.finish()
-  }
-
-
-  #[inline]
-  pub fn begin(&self) -> i64 {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<i64>(TensorSegment::VT_BEGIN, Some(0)).unwrap()}
-  }
-  #[inline]
-  pub fn end(&self) -> i64 {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<i64>(TensorSegment::VT_END, Some(0)).unwrap()}
-  }
-}
-
-impl flatbuffers::Verifiable for TensorSegment<'_> {
-  #[inline]
-  fn run_verifier(
-    v: &mut flatbuffers::Verifier, pos: usize
-  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
-    use self::flatbuffers::Verifiable;
-    v.visit_table(pos)?
-     .visit_field::<i64>("begin", Self::VT_BEGIN, false)?
-     .visit_field::<i64>("end", Self::VT_END, false)?
-     .finish();
-    Ok(())
-  }
-}
-pub struct TensorSegmentArgs {
-    pub begin: i64,
-    pub end: i64,
-}
-impl<'a> Default for TensorSegmentArgs {
-  #[inline]
-  fn default() -> Self {
-    TensorSegmentArgs {
-      begin: 0,
-      end: 0,
-    }
-  }
-}
-
-pub struct TensorSegmentBuilder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
-  fbb_: &'b mut flatbuffers::FlatBufferBuilder<'a, A>,
-  start_: flatbuffers::WIPOffset<flatbuffers::TableUnfinishedWIPOffset>,
-}
-impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TensorSegmentBuilder<'a, 'b, A> {
-  #[inline]
-  pub fn add_begin(&mut self, begin: i64) {
-    self.fbb_.push_slot::<i64>(TensorSegment::VT_BEGIN, begin, 0);
-  }
-  #[inline]
-  pub fn add_end(&mut self, end: i64) {
-    self.fbb_.push_slot::<i64>(TensorSegment::VT_END, end, 0);
-  }
-  #[inline]
-  pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> TensorSegmentBuilder<'a, 'b, A> {
-    let start = _fbb.start_table();
-    TensorSegmentBuilder {
-      fbb_: _fbb,
-      start_: start,
-    }
-  }
-  #[inline]
-  pub fn finish(self) -> flatbuffers::WIPOffset<TensorSegment<'a>> {
-    let o = self.fbb_.end_table(self.start_);
-    flatbuffers::WIPOffset::new(o.value())
-  }
-}
-
-impl core::fmt::Debug for TensorSegment<'_> {
-  fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-    let mut ds = f.debug_struct("TensorSegment");
-      ds.field("begin", &self.begin());
-      ds.field("end", &self.end());
       ds.finish()
   }
 }

@@ -77,3 +77,5 @@ compiled descriptor, and requires every field to be mapped. Append fields to
 `tools/schema_layout.py` without reordering existing fields or union tags.
 The layout also specifies intentional wire overrides, including `vector64`
 for raw tensor bytes and the ONNX type and dimension oneofs.
+Protobuf's typed numeric arrays and tensor segments are intentionally excluded;
+embedded numeric tensors use only `raw_data64`.

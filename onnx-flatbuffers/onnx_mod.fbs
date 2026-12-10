@@ -175,19 +175,8 @@ table Tensor {
   raw_data64:[ubyte] (id: 6, vector64);
   external_data:[StringStringEntry] (id: 7);
   data_location:TensorDataLocation (id: 8);
-  segment:TensorSegment (id: 9);
-  float_data:[float32] (id: 10);
-  int32_data:[int32] (id: 11);
-  int64_data:[int64] (id: 12);
-  double_data:[float64] (id: 13);
-  uint64_data:[uint64] (id: 14);
-  ir_original_name:string (id: 15);
-  ir_original_name_is_none:bool (id: 16);
-}
-
-table TensorSegment {
-  begin:int64 (id: 0);
-  end:int64 (id: 1);
+  ir_original_name:string (id: 9);
+  ir_original_name_is_none:bool (id: 10);
 }
 
 table SparseTensor {

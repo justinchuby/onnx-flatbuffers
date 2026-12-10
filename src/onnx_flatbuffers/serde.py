@@ -472,8 +472,6 @@ class _Decoder:
             if any(value is not None and value < 0 for value in (offset, length)):
                 raise ValueError(f"External tensor {name!r} has a negative offset or length.")
             return ir.ExternalTensor(location, offset, length, dtype, shape=shape, base_dir=self.base_dir, **metadata)
-        if table.Segment() is not None:
-            raise ValueError(f"Segmented tensor {name!r} is not representable in ONNX IR.")
         if dtype == ir.DataType.STRING:
             return ir.StringTensor(_vector(table, "StringData"), shape=shape, **metadata)
         raw = tensor_data(table)
