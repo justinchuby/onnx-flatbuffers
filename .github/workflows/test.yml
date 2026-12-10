@@ -22,9 +22,9 @@ jobs:
         run: |
           archive="${RUNNER_TEMP}/flatc.zip"
           curl --fail --location --retry 3 --silent --show-error \
-            'https://github.com/google/flatbuffers/releases/download/v25.2.10/Linux.flatc.binary.g%2B%2B-13.zip' \
+            'https://github.com/google/flatbuffers/releases/download/v25.12.19-2026-02-06-03fffb2/Linux.flatc.binary.g%2B%2B-13.zip' \
             --output "$archive"
-          echo "6f01258d7475806f375d6da66a61df47add8016edd73f1774673f37b80b9a711  $archive" | sha256sum --check
+          echo "c5e0adf44ffc20556620427eb6f183022d1e94d64f751a6b67e2ebd9cec76c9a  $archive" | sha256sum --check
           unzip -q "$archive" -d "${RUNNER_TEMP}/flatc"
           PATH="${RUNNER_TEMP}/flatc:$PATH" bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs
           git diff --exit-code

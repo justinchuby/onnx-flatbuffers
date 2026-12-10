@@ -7,6 +7,7 @@ import flatbuffers
 from flatbuffers.compat import import_numpy
 from typing import Any
 from flatbuffers.table import Table
+from typing import Iterable
 from typing import Optional
 np = import_numpy()
 
@@ -418,11 +419,25 @@ def AttributeAddFloats(builder: flatbuffers.Builder, floats: int):
 def AttributeStartFloatsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def AttributeCreateFloatsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    data = list(data)
+    builder.StartVector(4, len(data), 4)
+    for item in reversed(data):
+        builder.PrependFloat32(item)
+    return builder.EndVector()
+
 def AttributeAddInts(builder: flatbuffers.Builder, ints: int):
     builder.PrependUOffsetTRelativeSlot(12, flatbuffers.number_types.UOffsetTFlags.py_type(ints), 0)
 
 def AttributeStartIntsVector(builder, numElems: int) -> int:
     return builder.StartVector(8, numElems, 8)
+
+def AttributeCreateIntsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    data = list(data)
+    builder.StartVector(8, len(data), 8)
+    for item in reversed(data):
+        builder.PrependInt64(item)
+    return builder.EndVector()
 
 def AttributeAddStrings(builder: flatbuffers.Builder, strings: int):
     builder.PrependUOffsetTRelativeSlot(13, flatbuffers.number_types.UOffsetTFlags.py_type(strings), 0)
@@ -430,11 +445,17 @@ def AttributeAddStrings(builder: flatbuffers.Builder, strings: int):
 def AttributeStartStringsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def AttributeCreateStringsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def AttributeAddTensors(builder: flatbuffers.Builder, tensors: int):
     builder.PrependUOffsetTRelativeSlot(14, flatbuffers.number_types.UOffsetTFlags.py_type(tensors), 0)
 
 def AttributeStartTensorsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def AttributeCreateTensorsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def AttributeAddGraphs(builder: flatbuffers.Builder, graphs: int):
     builder.PrependUOffsetTRelativeSlot(15, flatbuffers.number_types.UOffsetTFlags.py_type(graphs), 0)
@@ -442,17 +463,26 @@ def AttributeAddGraphs(builder: flatbuffers.Builder, graphs: int):
 def AttributeStartGraphsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def AttributeCreateGraphsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def AttributeAddSparseTensors(builder: flatbuffers.Builder, sparseTensors: int):
     builder.PrependUOffsetTRelativeSlot(16, flatbuffers.number_types.UOffsetTFlags.py_type(sparseTensors), 0)
 
 def AttributeStartSparseTensorsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def AttributeCreateSparseTensorsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def AttributeAddTypes(builder: flatbuffers.Builder, types: int):
     builder.PrependUOffsetTRelativeSlot(17, flatbuffers.number_types.UOffsetTFlags.py_type(types), 0)
 
 def AttributeStartTypesVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def AttributeCreateTypesVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def AttributeAddValueIsNone(builder: flatbuffers.Builder, valueIsNone: bool):
     builder.PrependBoolSlot(18, valueIsNone, 0)
@@ -528,6 +558,13 @@ def IntIntListEntryAddValue(builder: flatbuffers.Builder, value: int):
 def IntIntListEntryStartValueVector(builder, numElems: int) -> int:
     return builder.StartVector(8, numElems, 8)
 
+def IntIntListEntryCreateValueVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    data = list(data)
+    builder.StartVector(8, len(data), 8)
+    for item in reversed(data):
+        builder.PrependInt64(item)
+    return builder.EndVector()
+
 def IntIntListEntryEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
 
@@ -602,6 +639,9 @@ def NodeDeviceConfigurationAddShardingSpec(builder: flatbuffers.Builder, shardin
 
 def NodeDeviceConfigurationStartShardingSpecVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def NodeDeviceConfigurationCreateShardingSpecVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def NodeDeviceConfigurationAddPipelineStage(builder: flatbuffers.Builder, pipelineStage: int):
     builder.PrependInt32Slot(2, pipelineStage, 0)
@@ -725,17 +765,30 @@ def ShardingSpecAddDevice(builder: flatbuffers.Builder, device: int):
 def ShardingSpecStartDeviceVector(builder, numElems: int) -> int:
     return builder.StartVector(8, numElems, 8)
 
+def ShardingSpecCreateDeviceVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    data = list(data)
+    builder.StartVector(8, len(data), 8)
+    for item in reversed(data):
+        builder.PrependInt64(item)
+    return builder.EndVector()
+
 def ShardingSpecAddIndexToDeviceGroupMap(builder: flatbuffers.Builder, indexToDeviceGroupMap: int):
     builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(indexToDeviceGroupMap), 0)
 
 def ShardingSpecStartIndexToDeviceGroupMapVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def ShardingSpecCreateIndexToDeviceGroupMapVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def ShardingSpecAddShardedDim(builder: flatbuffers.Builder, shardedDim: int):
     builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(shardedDim), 0)
 
 def ShardingSpecStartShardedDimVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def ShardingSpecCreateShardedDimVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def ShardingSpecEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -804,6 +857,9 @@ def ShardedDimAddSimpleSharding(builder: flatbuffers.Builder, simpleSharding: in
 
 def ShardedDimStartSimpleShardingVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def ShardedDimCreateSimpleShardingVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def ShardedDimEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -964,11 +1020,17 @@ def TrainingInfoAddInitializationBinding(builder: flatbuffers.Builder, initializ
 def TrainingInfoStartInitializationBindingVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def TrainingInfoCreateInitializationBindingVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def TrainingInfoAddUpdateBinding(builder: flatbuffers.Builder, updateBinding: int):
     builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(updateBinding), 0)
 
 def TrainingInfoStartUpdateBindingVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def TrainingInfoCreateUpdateBindingVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def TrainingInfoEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -1043,6 +1105,9 @@ def DeviceConfigurationAddDevice(builder: flatbuffers.Builder, device: int):
 
 def DeviceConfigurationStartDeviceVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def DeviceConfigurationCreateDeviceVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def DeviceConfigurationEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -1159,6 +1224,9 @@ def TensorAnnotationAddQuantParameterTensorNames(builder: flatbuffers.Builder, q
 
 def TensorAnnotationStartQuantParameterTensorNamesVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def TensorAnnotationCreateQuantParameterTensorNamesVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def TensorAnnotationEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -1302,6 +1370,13 @@ def TensorAddDims(builder: flatbuffers.Builder, dims: int):
 def TensorStartDimsVector(builder, numElems: int) -> int:
     return builder.StartVector(8, numElems, 8)
 
+def TensorCreateDimsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    data = list(data)
+    builder.StartVector(8, len(data), 8)
+    for item in reversed(data):
+        builder.PrependInt64(item)
+    return builder.EndVector()
+
 def TensorAddDataType(builder: flatbuffers.Builder, dataType: int):
     builder.PrependInt32Slot(3, dataType, 0)
 
@@ -1311,11 +1386,17 @@ def TensorAddStringData(builder: flatbuffers.Builder, stringData: int):
 def TensorStartStringDataVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def TensorCreateStringDataVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def TensorAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
     builder.PrependUOffsetTRelativeSlot(5, flatbuffers.number_types.UOffsetTFlags.py_type(metadataProps), 0)
 
 def TensorStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def TensorCreateMetadataPropsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def TensorAddExternalData(builder: flatbuffers.Builder, externalData: int):
     builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(externalData), 0)
@@ -1408,6 +1489,9 @@ def ExternalDataAddExtras(builder: flatbuffers.Builder, extras: int):
 def ExternalDataStartExtrasVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def ExternalDataCreateExtrasVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def ExternalDataEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
 
@@ -1495,6 +1579,13 @@ def SparseTensorAddDims(builder: flatbuffers.Builder, dims: int):
 def SparseTensorStartDimsVector(builder, numElems: int) -> int:
     return builder.StartVector(8, numElems, 8)
 
+def SparseTensorCreateDimsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    data = list(data)
+    builder.StartVector(8, len(data), 8)
+    for item in reversed(data):
+        builder.PrependInt64(item)
+    return builder.EndVector()
+
 def SparseTensorEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
 
@@ -1552,6 +1643,9 @@ def ShapeAddDim(builder: flatbuffers.Builder, dim: int):
 
 def ShapeStartDimVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def ShapeCreateDimVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def ShapeEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -2045,6 +2139,9 @@ def ValueInfoAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 def ValueInfoStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def ValueInfoCreateMetadataPropsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def ValueInfoEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
 
@@ -2245,11 +2342,17 @@ def NodeAddInput(builder: flatbuffers.Builder, input: int):
 def NodeStartInputVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def NodeCreateInputVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def NodeAddOutput(builder: flatbuffers.Builder, output: int):
     builder.PrependUOffsetTRelativeSlot(5, flatbuffers.number_types.UOffsetTFlags.py_type(output), 0)
 
 def NodeStartOutputVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def NodeCreateOutputVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def NodeAddAttribute(builder: flatbuffers.Builder, attribute: int):
     builder.PrependUOffsetTRelativeSlot(6, flatbuffers.number_types.UOffsetTFlags.py_type(attribute), 0)
@@ -2257,11 +2360,17 @@ def NodeAddAttribute(builder: flatbuffers.Builder, attribute: int):
 def NodeStartAttributeVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def NodeCreateAttributeVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def NodeAddDeviceConfigurations(builder: flatbuffers.Builder, deviceConfigurations: int):
     builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(deviceConfigurations), 0)
 
 def NodeStartDeviceConfigurationsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def NodeCreateDeviceConfigurationsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def NodeAddDocString(builder: flatbuffers.Builder, docString: int):
     builder.PrependUOffsetTRelativeSlot(8, flatbuffers.number_types.UOffsetTFlags.py_type(docString), 0)
@@ -2271,6 +2380,9 @@ def NodeAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 
 def NodeStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def NodeCreateMetadataPropsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def NodeAddVersion(builder: flatbuffers.Builder, version: int):
     builder.PrependInt64Slot(10, version, 0)
@@ -2518,11 +2630,17 @@ def GraphAddNode(builder: flatbuffers.Builder, node: int):
 def GraphStartNodeVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def GraphCreateNodeVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def GraphAddInitializer(builder: flatbuffers.Builder, initializer: int):
     builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(initializer), 0)
 
 def GraphStartInitializerVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def GraphCreateInitializerVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def GraphAddSparseInitializer(builder: flatbuffers.Builder, sparseInitializer: int):
     builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(sparseInitializer), 0)
@@ -2530,11 +2648,17 @@ def GraphAddSparseInitializer(builder: flatbuffers.Builder, sparseInitializer: i
 def GraphStartSparseInitializerVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def GraphCreateSparseInitializerVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def GraphAddInput(builder: flatbuffers.Builder, input: int):
     builder.PrependUOffsetTRelativeSlot(4, flatbuffers.number_types.UOffsetTFlags.py_type(input), 0)
 
 def GraphStartInputVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def GraphCreateInputVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def GraphAddOutput(builder: flatbuffers.Builder, output: int):
     builder.PrependUOffsetTRelativeSlot(5, flatbuffers.number_types.UOffsetTFlags.py_type(output), 0)
@@ -2542,17 +2666,26 @@ def GraphAddOutput(builder: flatbuffers.Builder, output: int):
 def GraphStartOutputVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def GraphCreateOutputVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def GraphAddValueInfo(builder: flatbuffers.Builder, valueInfo: int):
     builder.PrependUOffsetTRelativeSlot(6, flatbuffers.number_types.UOffsetTFlags.py_type(valueInfo), 0)
 
 def GraphStartValueInfoVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def GraphCreateValueInfoVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def GraphAddQuantizationAnnotation(builder: flatbuffers.Builder, quantizationAnnotation: int):
     builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(quantizationAnnotation), 0)
 
 def GraphStartQuantizationAnnotationVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def GraphCreateQuantizationAnnotationVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def GraphAddDocString(builder: flatbuffers.Builder, docString: int):
     builder.PrependUOffsetTRelativeSlot(8, flatbuffers.number_types.UOffsetTFlags.py_type(docString), 0)
@@ -2562,6 +2695,9 @@ def GraphAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 
 def GraphStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def GraphCreateMetadataPropsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def GraphEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -2838,11 +2974,17 @@ def FunctionAddOpsetImport(builder: flatbuffers.Builder, opsetImport: int):
 def FunctionStartOpsetImportVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def FunctionCreateOpsetImportVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def FunctionAddInput(builder: flatbuffers.Builder, input: int):
     builder.PrependUOffsetTRelativeSlot(4, flatbuffers.number_types.UOffsetTFlags.py_type(input), 0)
 
 def FunctionStartInputVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def FunctionCreateInputVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def FunctionAddOutput(builder: flatbuffers.Builder, output: int):
     builder.PrependUOffsetTRelativeSlot(5, flatbuffers.number_types.UOffsetTFlags.py_type(output), 0)
@@ -2850,11 +2992,17 @@ def FunctionAddOutput(builder: flatbuffers.Builder, output: int):
 def FunctionStartOutputVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def FunctionCreateOutputVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def FunctionAddAttribute(builder: flatbuffers.Builder, attribute: int):
     builder.PrependUOffsetTRelativeSlot(6, flatbuffers.number_types.UOffsetTFlags.py_type(attribute), 0)
 
 def FunctionStartAttributeVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def FunctionCreateAttributeVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def FunctionAddNode(builder: flatbuffers.Builder, node: int):
     builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(node), 0)
@@ -2862,11 +3010,17 @@ def FunctionAddNode(builder: flatbuffers.Builder, node: int):
 def FunctionStartNodeVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def FunctionCreateNodeVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def FunctionAddValueInfo(builder: flatbuffers.Builder, valueInfo: int):
     builder.PrependUOffsetTRelativeSlot(8, flatbuffers.number_types.UOffsetTFlags.py_type(valueInfo), 0)
 
 def FunctionStartValueInfoVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def FunctionCreateValueInfoVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def FunctionAddDocString(builder: flatbuffers.Builder, docString: int):
     builder.PrependUOffsetTRelativeSlot(9, flatbuffers.number_types.UOffsetTFlags.py_type(docString), 0)
@@ -2877,17 +3031,26 @@ def FunctionAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 def FunctionStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def FunctionCreateMetadataPropsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def FunctionAddAttributeNames(builder: flatbuffers.Builder, attributeNames: int):
     builder.PrependUOffsetTRelativeSlot(11, flatbuffers.number_types.UOffsetTFlags.py_type(attributeNames), 0)
 
 def FunctionStartAttributeNamesVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def FunctionCreateAttributeNamesVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def FunctionAddInitializer(builder: flatbuffers.Builder, initializer: int):
     builder.PrependUOffsetTRelativeSlot(12, flatbuffers.number_types.UOffsetTFlags.py_type(initializer), 0)
 
 def FunctionStartInitializerVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def FunctionCreateInitializerVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def FunctionEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -3098,6 +3261,9 @@ def ModelAddOpsetImport(builder: flatbuffers.Builder, opsetImport: int):
 def ModelStartOpsetImportVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def ModelCreateOpsetImportVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def ModelAddProducerName(builder: flatbuffers.Builder, producerName: int):
     builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(producerName), 0)
 
@@ -3119,17 +3285,26 @@ def ModelAddFunctions(builder: flatbuffers.Builder, functions: int):
 def ModelStartFunctionsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def ModelCreateFunctionsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def ModelAddTrainingInfo(builder: flatbuffers.Builder, trainingInfo: int):
     builder.PrependUOffsetTRelativeSlot(8, flatbuffers.number_types.UOffsetTFlags.py_type(trainingInfo), 0)
 
 def ModelStartTrainingInfoVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
+def ModelCreateTrainingInfoVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
+
 def ModelAddConfiguration(builder: flatbuffers.Builder, configuration: int):
     builder.PrependUOffsetTRelativeSlot(9, flatbuffers.number_types.UOffsetTFlags.py_type(configuration), 0)
 
 def ModelStartConfigurationVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def ModelCreateConfigurationVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def ModelAddDocString(builder: flatbuffers.Builder, docString: int):
     builder.PrependUOffsetTRelativeSlot(10, flatbuffers.number_types.UOffsetTFlags.py_type(docString), 0)
@@ -3139,6 +3314,9 @@ def ModelAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 
 def ModelStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
+
+def ModelCreateMetadataPropsVector(builder: flatbuffers.Builder, data: Iterable[Any]) -> int:
+    return builder.CreateVectorOfTables(data)
 
 def ModelEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()

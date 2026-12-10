@@ -7,11 +7,8 @@ FlatBuffers files are not ONNX protobuf files.
 ## Install
 
 ```sh
-pip install onnx-flatbuffers
+pip install "onnx-flatbuffers>=0.2.0"
 ```
-
-The examples below target the **unreleased** version. To try it, clone this
-repository and run `pip install .` from the checkout.
 
 ## Save and load
 
@@ -65,7 +62,7 @@ The Python reader does not verify the entire FlatBuffer; open only trusted files
   Sidecar paths must stay below that directory: absolute paths, parent
   traversal, and symlinks resolving outside it are rejected. Only load models
   and sidecar directories you trust; do not modify links while weights are in use.
-- **Runtime-resolved weights (unreleased):** Use
+- **Runtime-resolved weights:** Use
   `fb.RuntimeTensor("weight", ir.DataType.FLOAT, ir.Shape([2]))` as an
   initializer's `const_value` to store a named reference without a file path.
   Saving and loading do not look for a weight file. Before execution, the
@@ -75,11 +72,9 @@ The Python reader does not verify the entire FlatBuffer; open only trusted files
 
 ## Format compatibility
 
-This unreleased checkout writes `OFB3` files, which are not compatible with
-files written by the current PyPI release. Use the same version to write and
-read files; do not assume compatibility between unreleased revisions that
-share an identifier. To migrate, regenerate the file from the original ONNX
-model with the intended reader version.
+Version 0.2.0 writes `OFB3` files and cannot read files written by version
+0.1.0. To migrate, regenerate the file from the original ONNX model with
+the intended reader version.
 
 The IR codec does not represent every ONNX field. It does not expose training
 graphs, sparse initializers, segmented tensors, map/opaque types, or arbitrary
@@ -98,13 +93,14 @@ Set `ONNX_FB_LARGE_TEST=1` to exercise a real >2 GiB write and mmap; use
 
 Regenerate [`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with
 `python tools/generate_schema.py`, then run
-`bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc 25.2.10.
+`bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc from the
+`v25.12.19-2026-02-06-03fffb2` FlatBuffers release.
 The generator checks the pinned upstream ONNX proto checksum and requires every
 field to be mapped or explicitly excluded. Append fields in
 `tools/schema_layout.py` without reordering existing fields or union tags.
 
 Embedded numeric data uses native `vector64` bytes, not protobuf typed numeric
-arrays. flatc 25.2.10 generates native `vector64` bindings only for C++; the
+arrays. The pinned flatc generates native `vector64` bindings only for C++; the
 Python codec handles that field directly, and Python and Rust generated bindings
 expose metadata. C++ callers verifying a large file must set
 `flatbuffers::Verifier::Options::max_size` greater than the file size.
