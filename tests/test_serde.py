@@ -163,31 +163,29 @@ def test_nested_types_and_zero_valued_attributes():
     assert np.signbit(loaded.graph.node(0).attributes["alpha"].value)
 
 
-def test_map_type_round_trip():
-    inner = ir.TensorType(ir.DataType.FLOAT, denotation="tensor")
-    nested = fb.MapType(
-        ir.DataType.STRING,
-        ir.SequenceType(
-            fb.MapType(ir.DataType.INT64, inner, denotation="inner"),
-            denotation="sequence",
-        ),
-        denotation="outer",
-    )
-    value = ir.Value(name="x", type=nested, shape=ir.Shape([0, "width"]))
-    model = ir.Model(ir.Graph([value], [value], nodes=[]), ir_version=12)
+def test_map_type_decode_reports_unsupported():
+    from flatbuffers import Builder
 
-    decoded = fb.deserialize(fb.serialize(model)).graph.inputs[0]
-    assert decoded.type.key_type == ir.DataType.STRING
-    assert decoded.type.denotation == "outer"
-    sequence = decoded.type.value_type
-    assert isinstance(sequence, ir.SequenceType)
-    assert sequence.denotation == "sequence"
-    assert sequence.elem_type.key_type == ir.DataType.INT64
-    assert sequence.elem_type.denotation == "inner"
-    assert sequence.elem_type.value_type.dtype == ir.DataType.FLOAT
-    assert sequence.elem_type.value_type.denotation == "tensor"
-    assert decoded.shape[0] == 0
-    assert str(decoded.shape[1]) == "width"
+    from onnx_flatbuffers import fbs, serde
+
+    builder = Builder(64)
+    fbs.TensorTypeStart(builder)
+    fbs.TensorTypeAddElemType(builder, ir.DataType.FLOAT.value)
+    tensor = fbs.TensorTypeEnd(builder)
+    fbs.TypeInfoStart(builder)
+    fbs.TypeInfoAddValueType(builder, fbs.ValueType.tensor_type)
+    fbs.TypeInfoAddValue(builder, tensor)
+    value = fbs.TypeInfoEnd(builder)
+    fbs.MapTypeStart(builder)
+    fbs.MapTypeAddKeyType(builder, ir.DataType.STRING.value)
+    fbs.MapTypeAddValueType(builder, value)
+    payload = fbs.MapTypeEnd(builder)
+    fbs.TypeInfoStart(builder)
+    fbs.TypeInfoAddValueType(builder, fbs.ValueType.map_type)
+    fbs.TypeInfoAddValue(builder, payload)
+    builder.Finish(fbs.TypeInfoEnd(builder))
+    with pytest.raises(ValueError, match="ONNX IR does not support map types"):
+        serde._type_info(fbs.TypeInfo.GetRootAs(builder.Output()))
 
 
 @pytest.mark.skipif(not hasattr(ir, "OpaqueType"), reason="requires onnx-ir 1.2")
@@ -195,14 +193,12 @@ def test_opaque_type_round_trip():
     opaque = ir.OpaqueType("", "handle", denotation="resource")
     value = ir.Value(
         name="x",
-        type=fb.MapType(
-            ir.DataType.STRING, ir.OptionalType(opaque, denotation="optional")
-        ),
+        type=ir.OptionalType(opaque, denotation="optional"),
     )
     model = ir.Model(ir.Graph([value], [value], nodes=[]), ir_version=12)
 
     decoded = fb.deserialize(fb.serialize(model)).graph.inputs[0]
-    optional = decoded.type.value_type
+    optional = decoded.type
     assert optional.denotation == "optional"
     assert isinstance(optional.elem_type, ir.OpaqueType)
     assert (optional.elem_type.domain, optional.elem_type.name) == ("", "handle")
