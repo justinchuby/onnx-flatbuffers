@@ -571,180 +571,6 @@ impl<'a> flatbuffers::Verifiable for OperatorStatus {
 
 impl flatbuffers::SimpleToVerifyInSlice for OperatorStatus {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MIN_TENSOR_DATA_LOCATION: u8 = 0;
-#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_TENSOR_DATA_LOCATION: u8 = 1;
-#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-#[allow(non_camel_case_types)]
-pub const ENUM_VALUES_TENSOR_DATA_LOCATION: [TensorDataLocation; 2] = [
-  TensorDataLocation::DEFAULT,
-  TensorDataLocation::EXTERNAL,
-];
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-#[repr(transparent)]
-pub struct TensorDataLocation(pub u8);
-#[allow(non_upper_case_globals)]
-impl TensorDataLocation {
-  pub const DEFAULT: Self = Self(0);
-  pub const EXTERNAL: Self = Self(1);
-
-  pub const ENUM_MIN: u8 = 0;
-  pub const ENUM_MAX: u8 = 1;
-  pub const ENUM_VALUES: &'static [Self] = &[
-    Self::DEFAULT,
-    Self::EXTERNAL,
-  ];
-  /// Returns the variant's name or "" if unknown.
-  pub fn variant_name(self) -> Option<&'static str> {
-    match self {
-      Self::DEFAULT => Some("DEFAULT"),
-      Self::EXTERNAL => Some("EXTERNAL"),
-      _ => None,
-    }
-  }
-}
-impl core::fmt::Debug for TensorDataLocation {
-  fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-    if let Some(name) = self.variant_name() {
-      f.write_str(name)
-    } else {
-      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
-    }
-  }
-}
-impl<'a> flatbuffers::Follow<'a> for TensorDataLocation {
-  type Inner = Self;
-  #[inline]
-  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
-    let b = flatbuffers::read_scalar_at::<u8>(buf, loc);
-    Self(b)
-  }
-}
-
-impl flatbuffers::Push for TensorDataLocation {
-    type Output = TensorDataLocation;
-    #[inline]
-    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
-        flatbuffers::emplace_scalar::<u8>(dst, self.0);
-    }
-}
-
-impl flatbuffers::EndianScalar for TensorDataLocation {
-  type Scalar = u8;
-  #[inline]
-  fn to_little_endian(self) -> u8 {
-    self.0.to_le()
-  }
-  #[inline]
-  #[allow(clippy::wrong_self_convention)]
-  fn from_little_endian(v: u8) -> Self {
-    let b = u8::from_le(v);
-    Self(b)
-  }
-}
-
-impl<'a> flatbuffers::Verifiable for TensorDataLocation {
-  #[inline]
-  fn run_verifier(
-    v: &mut flatbuffers::Verifier, pos: usize
-  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
-    use self::flatbuffers::Verifiable;
-    u8::run_verifier(v, pos)
-  }
-}
-
-impl flatbuffers::SimpleToVerifyInSlice for TensorDataLocation {}
-#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MIN_DIMENSION_VALUE_TYPE: i8 = 0;
-#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_DIMENSION_VALUE_TYPE: i8 = 2;
-#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-#[allow(non_camel_case_types)]
-pub const ENUM_VALUES_DIMENSION_VALUE_TYPE: [DimensionValueType; 3] = [
-  DimensionValueType::UNKNOWN,
-  DimensionValueType::VALUE,
-  DimensionValueType::PARAM,
-];
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-#[repr(transparent)]
-pub struct DimensionValueType(pub i8);
-#[allow(non_upper_case_globals)]
-impl DimensionValueType {
-  pub const UNKNOWN: Self = Self(0);
-  pub const VALUE: Self = Self(1);
-  pub const PARAM: Self = Self(2);
-
-  pub const ENUM_MIN: i8 = 0;
-  pub const ENUM_MAX: i8 = 2;
-  pub const ENUM_VALUES: &'static [Self] = &[
-    Self::UNKNOWN,
-    Self::VALUE,
-    Self::PARAM,
-  ];
-  /// Returns the variant's name or "" if unknown.
-  pub fn variant_name(self) -> Option<&'static str> {
-    match self {
-      Self::UNKNOWN => Some("UNKNOWN"),
-      Self::VALUE => Some("VALUE"),
-      Self::PARAM => Some("PARAM"),
-      _ => None,
-    }
-  }
-}
-impl core::fmt::Debug for DimensionValueType {
-  fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-    if let Some(name) = self.variant_name() {
-      f.write_str(name)
-    } else {
-      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
-    }
-  }
-}
-impl<'a> flatbuffers::Follow<'a> for DimensionValueType {
-  type Inner = Self;
-  #[inline]
-  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
-    let b = flatbuffers::read_scalar_at::<i8>(buf, loc);
-    Self(b)
-  }
-}
-
-impl flatbuffers::Push for DimensionValueType {
-    type Output = DimensionValueType;
-    #[inline]
-    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
-        flatbuffers::emplace_scalar::<i8>(dst, self.0);
-    }
-}
-
-impl flatbuffers::EndianScalar for DimensionValueType {
-  type Scalar = i8;
-  #[inline]
-  fn to_little_endian(self) -> i8 {
-    self.0.to_le()
-  }
-  #[inline]
-  #[allow(clippy::wrong_self_convention)]
-  fn from_little_endian(v: i8) -> Self {
-    let b = i8::from_le(v);
-    Self(b)
-  }
-}
-
-impl<'a> flatbuffers::Verifiable for DimensionValueType {
-  #[inline]
-  fn run_verifier(
-    v: &mut flatbuffers::Verifier, pos: usize
-  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
-    use self::flatbuffers::Verifiable;
-    i8::run_verifier(v, pos)
-  }
-}
-
-impl flatbuffers::SimpleToVerifyInSlice for DimensionValueType {}
-#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_VALUE_TYPE: u8 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MAX_VALUE_TYPE: u8 = 6;
@@ -1797,11 +1623,11 @@ impl<'a> SimpleShardedDim<'a> {
 
 
   #[inline]
-  pub fn dim(&self) -> Option<DimensionValue<'a>> {
+  pub fn dim(&self) -> Option<Dimension<'a>> {
     // Safety:
     // Created from valid Table for this object
     // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<DimensionValue>>(SimpleShardedDim::VT_DIM, None)}
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<Dimension>>(SimpleShardedDim::VT_DIM, None)}
   }
   #[inline]
   pub fn num_shards(&self) -> i64 {
@@ -1819,14 +1645,14 @@ impl flatbuffers::Verifiable for SimpleShardedDim<'_> {
   ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
     use self::flatbuffers::Verifiable;
     v.visit_table(pos)?
-     .visit_field::<flatbuffers::ForwardsUOffset<DimensionValue>>("dim", Self::VT_DIM, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<Dimension>>("dim", Self::VT_DIM, false)?
      .visit_field::<i64>("num_shards", Self::VT_NUM_SHARDS, false)?
      .finish();
     Ok(())
   }
 }
 pub struct SimpleShardedDimArgs<'a> {
-    pub dim: Option<flatbuffers::WIPOffset<DimensionValue<'a>>>,
+    pub dim: Option<flatbuffers::WIPOffset<Dimension<'a>>>,
     pub num_shards: i64,
 }
 impl<'a> Default for SimpleShardedDimArgs<'a> {
@@ -1845,8 +1671,8 @@ pub struct SimpleShardedDimBuilder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
 }
 impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> SimpleShardedDimBuilder<'a, 'b, A> {
   #[inline]
-  pub fn add_dim(&mut self, dim: flatbuffers::WIPOffset<DimensionValue<'b >>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<DimensionValue>>(SimpleShardedDim::VT_DIM, dim);
+  pub fn add_dim(&mut self, dim: flatbuffers::WIPOffset<Dimension<'b >>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<Dimension>>(SimpleShardedDim::VT_DIM, dim);
   }
   #[inline]
   pub fn add_num_shards(&mut self, num_shards: i64) {
@@ -2405,9 +2231,8 @@ impl<'a> Tensor<'a> {
   pub const VT_STRING_DATA: flatbuffers::VOffsetT = 12;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 14;
   pub const VT_EXTERNAL_DATA: flatbuffers::VOffsetT = 18;
-  pub const VT_DATA_LOCATION: flatbuffers::VOffsetT = 20;
-  pub const VT_IR_ORIGINAL_NAME: flatbuffers::VOffsetT = 22;
-  pub const VT_IR_ORIGINAL_NAME_IS_NONE: flatbuffers::VOffsetT = 24;
+  pub const VT_IR_ORIGINAL_NAME: flatbuffers::VOffsetT = 20;
+  pub const VT_IR_ORIGINAL_NAME_IS_NONE: flatbuffers::VOffsetT = 22;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2428,7 +2253,6 @@ impl<'a> Tensor<'a> {
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
     if let Some(x) = args.name { builder.add_name(x); }
     builder.add_ir_original_name_is_none(args.ir_original_name_is_none);
-    builder.add_data_location(args.data_location);
     builder.finish()
   }
 
@@ -2476,18 +2300,11 @@ impl<'a> Tensor<'a> {
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(Tensor::VT_METADATA_PROPS, None)}
   }
   #[inline]
-  pub fn external_data(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>> {
+  pub fn external_data(&self) -> Option<ExternalData<'a>> {
     // Safety:
     // Created from valid Table for this object
     // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(Tensor::VT_EXTERNAL_DATA, None)}
-  }
-  #[inline]
-  pub fn data_location(&self) -> TensorDataLocation {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, Some(TensorDataLocation::DEFAULT)).unwrap()}
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<ExternalData>>(Tensor::VT_EXTERNAL_DATA, None)}
   }
   #[inline]
   pub fn ir_original_name(&self) -> Option<&'a str> {
@@ -2518,8 +2335,7 @@ impl flatbuffers::Verifiable for Tensor<'_> {
      .visit_field::<DataType>("data_type", Self::VT_DATA_TYPE, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<&'_ str>>>>("string_data", Self::VT_STRING_DATA, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("external_data", Self::VT_EXTERNAL_DATA, false)?
-     .visit_field::<TensorDataLocation>("data_location", Self::VT_DATA_LOCATION, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<ExternalData>>("external_data", Self::VT_EXTERNAL_DATA, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("ir_original_name", Self::VT_IR_ORIGINAL_NAME, false)?
      .visit_field::<bool>("ir_original_name_is_none", Self::VT_IR_ORIGINAL_NAME_IS_NONE, false)?
      .finish();
@@ -2533,8 +2349,7 @@ pub struct TensorArgs<'a> {
     pub data_type: DataType,
     pub string_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
-    pub external_data: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
-    pub data_location: TensorDataLocation,
+    pub external_data: Option<flatbuffers::WIPOffset<ExternalData<'a>>>,
     pub ir_original_name: Option<flatbuffers::WIPOffset<&'a str>>,
     pub ir_original_name_is_none: bool,
 }
@@ -2549,7 +2364,6 @@ impl<'a> Default for TensorArgs<'a> {
       string_data: None,
       metadata_props: None,
       external_data: None,
-      data_location: TensorDataLocation::DEFAULT,
       ir_original_name: None,
       ir_original_name_is_none: false,
     }
@@ -2586,12 +2400,8 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TensorBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_METADATA_PROPS, metadata_props);
   }
   #[inline]
-  pub fn add_external_data(&mut self, external_data: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<StringStringEntry<'b >>>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Tensor::VT_EXTERNAL_DATA, external_data);
-  }
-  #[inline]
-  pub fn add_data_location(&mut self, data_location: TensorDataLocation) {
-    self.fbb_.push_slot::<TensorDataLocation>(Tensor::VT_DATA_LOCATION, data_location, TensorDataLocation::DEFAULT);
+  pub fn add_external_data(&mut self, external_data: flatbuffers::WIPOffset<ExternalData<'b >>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<ExternalData>>(Tensor::VT_EXTERNAL_DATA, external_data);
   }
   #[inline]
   pub fn add_ir_original_name(&mut self, ir_original_name: flatbuffers::WIPOffset<&'b  str>) {
@@ -2626,9 +2436,156 @@ impl core::fmt::Debug for Tensor<'_> {
       ds.field("string_data", &self.string_data());
       ds.field("metadata_props", &self.metadata_props());
       ds.field("external_data", &self.external_data());
-      ds.field("data_location", &self.data_location());
       ds.field("ir_original_name", &self.ir_original_name());
       ds.field("ir_original_name_is_none", &self.ir_original_name_is_none());
+      ds.finish()
+  }
+}
+pub enum ExternalDataOffset {}
+#[derive(Copy, Clone, PartialEq)]
+
+pub struct ExternalData<'a> {
+  pub _tab: flatbuffers::Table<'a>,
+}
+
+impl<'a> flatbuffers::Follow<'a> for ExternalData<'a> {
+  type Inner = ExternalData<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: flatbuffers::Table::new(buf, loc) }
+  }
+}
+
+impl<'a> ExternalData<'a> {
+  pub const VT_LOCATION: flatbuffers::VOffsetT = 4;
+  pub const VT_OFFSET: flatbuffers::VOffsetT = 6;
+  pub const VT_LENGTH: flatbuffers::VOffsetT = 8;
+  pub const VT_EXTRAS: flatbuffers::VOffsetT = 10;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
+    ExternalData { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args ExternalDataArgs<'args>
+  ) -> flatbuffers::WIPOffset<ExternalData<'bldr>> {
+    let mut builder = ExternalDataBuilder::new(_fbb);
+    if let Some(x) = args.length { builder.add_length(x); }
+    if let Some(x) = args.offset { builder.add_offset(x); }
+    if let Some(x) = args.extras { builder.add_extras(x); }
+    if let Some(x) = args.location { builder.add_location(x); }
+    builder.finish()
+  }
+
+
+  #[inline]
+  pub fn location(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(ExternalData::VT_LOCATION, None)}
+  }
+  #[inline]
+  pub fn offset(&self) -> Option<u64> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<u64>(ExternalData::VT_OFFSET, None)}
+  }
+  #[inline]
+  pub fn length(&self) -> Option<u64> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<u64>(ExternalData::VT_LENGTH, None)}
+  }
+  #[inline]
+  pub fn extras(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(ExternalData::VT_EXTRAS, None)}
+  }
+}
+
+impl flatbuffers::Verifiable for ExternalData<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut flatbuffers::Verifier, pos: usize
+  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
+    use self::flatbuffers::Verifiable;
+    v.visit_table(pos)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("location", Self::VT_LOCATION, false)?
+     .visit_field::<u64>("offset", Self::VT_OFFSET, false)?
+     .visit_field::<u64>("length", Self::VT_LENGTH, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("extras", Self::VT_EXTRAS, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct ExternalDataArgs<'a> {
+    pub location: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub offset: Option<u64>,
+    pub length: Option<u64>,
+    pub extras: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
+}
+impl<'a> Default for ExternalDataArgs<'a> {
+  #[inline]
+  fn default() -> Self {
+    ExternalDataArgs {
+      location: None,
+      offset: None,
+      length: None,
+      extras: None,
+    }
+  }
+}
+
+pub struct ExternalDataBuilder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: flatbuffers::WIPOffset<flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> ExternalDataBuilder<'a, 'b, A> {
+  #[inline]
+  pub fn add_location(&mut self, location: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(ExternalData::VT_LOCATION, location);
+  }
+  #[inline]
+  pub fn add_offset(&mut self, offset: u64) {
+    self.fbb_.push_slot_always::<u64>(ExternalData::VT_OFFSET, offset);
+  }
+  #[inline]
+  pub fn add_length(&mut self, length: u64) {
+    self.fbb_.push_slot_always::<u64>(ExternalData::VT_LENGTH, length);
+  }
+  #[inline]
+  pub fn add_extras(&mut self, extras: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<StringStringEntry<'b >>>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(ExternalData::VT_EXTRAS, extras);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> ExternalDataBuilder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    ExternalDataBuilder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> flatbuffers::WIPOffset<ExternalData<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl core::fmt::Debug for ExternalData<'_> {
+  fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    let mut ds = f.debug_struct("ExternalData");
+      ds.field("location", &self.location());
+      ds.field("offset", &self.offset());
+      ds.field("length", &self.length());
+      ds.field("extras", &self.extras());
       ds.finish()
   }
 }
@@ -2876,8 +2833,9 @@ impl<'a> flatbuffers::Follow<'a> for Dimension<'a> {
 }
 
 impl<'a> Dimension<'a> {
-  pub const VT_VALUE: flatbuffers::VOffsetT = 4;
-  pub const VT_DENOTATION: flatbuffers::VOffsetT = 6;
+  pub const VT_SIZE: flatbuffers::VOffsetT = 4;
+  pub const VT_SYMBOL: flatbuffers::VOffsetT = 6;
+  pub const VT_DENOTATION: flatbuffers::VOffsetT = 8;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2889,18 +2847,26 @@ impl<'a> Dimension<'a> {
     args: &'args DimensionArgs<'args>
   ) -> flatbuffers::WIPOffset<Dimension<'bldr>> {
     let mut builder = DimensionBuilder::new(_fbb);
+    if let Some(x) = args.size { builder.add_size(x); }
     if let Some(x) = args.denotation { builder.add_denotation(x); }
-    if let Some(x) = args.value { builder.add_value(x); }
+    if let Some(x) = args.symbol { builder.add_symbol(x); }
     builder.finish()
   }
 
 
   #[inline]
-  pub fn value(&self) -> Option<DimensionValue<'a>> {
+  pub fn size(&self) -> Option<i64> {
     // Safety:
     // Created from valid Table for this object
     // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<DimensionValue>>(Dimension::VT_VALUE, None)}
+    unsafe { self._tab.get::<i64>(Dimension::VT_SIZE, None)}
+  }
+  #[inline]
+  pub fn symbol(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(Dimension::VT_SYMBOL, None)}
   }
   #[inline]
   pub fn denotation(&self) -> Option<&'a str> {
@@ -2918,21 +2884,24 @@ impl flatbuffers::Verifiable for Dimension<'_> {
   ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
     use self::flatbuffers::Verifiable;
     v.visit_table(pos)?
-     .visit_field::<flatbuffers::ForwardsUOffset<DimensionValue>>("value", Self::VT_VALUE, false)?
+     .visit_field::<i64>("size", Self::VT_SIZE, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("symbol", Self::VT_SYMBOL, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("denotation", Self::VT_DENOTATION, false)?
      .finish();
     Ok(())
   }
 }
 pub struct DimensionArgs<'a> {
-    pub value: Option<flatbuffers::WIPOffset<DimensionValue<'a>>>,
+    pub size: Option<i64>,
+    pub symbol: Option<flatbuffers::WIPOffset<&'a str>>,
     pub denotation: Option<flatbuffers::WIPOffset<&'a str>>,
 }
 impl<'a> Default for DimensionArgs<'a> {
   #[inline]
   fn default() -> Self {
     DimensionArgs {
-      value: None,
+      size: None,
+      symbol: None,
       denotation: None,
     }
   }
@@ -2944,8 +2913,12 @@ pub struct DimensionBuilder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
 }
 impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> DimensionBuilder<'a, 'b, A> {
   #[inline]
-  pub fn add_value(&mut self, value: flatbuffers::WIPOffset<DimensionValue<'b >>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<DimensionValue>>(Dimension::VT_VALUE, value);
+  pub fn add_size(&mut self, size: i64) {
+    self.fbb_.push_slot_always::<i64>(Dimension::VT_SIZE, size);
+  }
+  #[inline]
+  pub fn add_symbol(&mut self, symbol: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Dimension::VT_SYMBOL, symbol);
   }
   #[inline]
   pub fn add_denotation(&mut self, denotation: flatbuffers::WIPOffset<&'b  str>) {
@@ -2969,139 +2942,9 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> DimensionBuilder<'a, 'b, A> {
 impl core::fmt::Debug for Dimension<'_> {
   fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
     let mut ds = f.debug_struct("Dimension");
-      ds.field("value", &self.value());
+      ds.field("size", &self.size());
+      ds.field("symbol", &self.symbol());
       ds.field("denotation", &self.denotation());
-      ds.finish()
-  }
-}
-pub enum DimensionValueOffset {}
-#[derive(Copy, Clone, PartialEq)]
-
-pub struct DimensionValue<'a> {
-  pub _tab: flatbuffers::Table<'a>,
-}
-
-impl<'a> flatbuffers::Follow<'a> for DimensionValue<'a> {
-  type Inner = DimensionValue<'a>;
-  #[inline]
-  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
-    Self { _tab: flatbuffers::Table::new(buf, loc) }
-  }
-}
-
-impl<'a> DimensionValue<'a> {
-  pub const VT_DIM_TYPE: flatbuffers::VOffsetT = 4;
-  pub const VT_DIM_VALUE: flatbuffers::VOffsetT = 6;
-  pub const VT_DIM_PARAM: flatbuffers::VOffsetT = 8;
-
-  #[inline]
-  pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
-    DimensionValue { _tab: table }
-  }
-  #[allow(unused_mut)]
-  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: flatbuffers::Allocator + 'bldr>(
-    _fbb: &'mut_bldr mut flatbuffers::FlatBufferBuilder<'bldr, A>,
-    args: &'args DimensionValueArgs<'args>
-  ) -> flatbuffers::WIPOffset<DimensionValue<'bldr>> {
-    let mut builder = DimensionValueBuilder::new(_fbb);
-    builder.add_dim_value(args.dim_value);
-    if let Some(x) = args.dim_param { builder.add_dim_param(x); }
-    builder.add_dim_type(args.dim_type);
-    builder.finish()
-  }
-
-
-  #[inline]
-  pub fn dim_type(&self) -> DimensionValueType {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<DimensionValueType>(DimensionValue::VT_DIM_TYPE, Some(DimensionValueType::UNKNOWN)).unwrap()}
-  }
-  #[inline]
-  pub fn dim_value(&self) -> i64 {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<i64>(DimensionValue::VT_DIM_VALUE, Some(0)).unwrap()}
-  }
-  #[inline]
-  pub fn dim_param(&self) -> Option<&'a str> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(DimensionValue::VT_DIM_PARAM, None)}
-  }
-}
-
-impl flatbuffers::Verifiable for DimensionValue<'_> {
-  #[inline]
-  fn run_verifier(
-    v: &mut flatbuffers::Verifier, pos: usize
-  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
-    use self::flatbuffers::Verifiable;
-    v.visit_table(pos)?
-     .visit_field::<DimensionValueType>("dim_type", Self::VT_DIM_TYPE, false)?
-     .visit_field::<i64>("dim_value", Self::VT_DIM_VALUE, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("dim_param", Self::VT_DIM_PARAM, false)?
-     .finish();
-    Ok(())
-  }
-}
-pub struct DimensionValueArgs<'a> {
-    pub dim_type: DimensionValueType,
-    pub dim_value: i64,
-    pub dim_param: Option<flatbuffers::WIPOffset<&'a str>>,
-}
-impl<'a> Default for DimensionValueArgs<'a> {
-  #[inline]
-  fn default() -> Self {
-    DimensionValueArgs {
-      dim_type: DimensionValueType::UNKNOWN,
-      dim_value: 0,
-      dim_param: None,
-    }
-  }
-}
-
-pub struct DimensionValueBuilder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
-  fbb_: &'b mut flatbuffers::FlatBufferBuilder<'a, A>,
-  start_: flatbuffers::WIPOffset<flatbuffers::TableUnfinishedWIPOffset>,
-}
-impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> DimensionValueBuilder<'a, 'b, A> {
-  #[inline]
-  pub fn add_dim_type(&mut self, dim_type: DimensionValueType) {
-    self.fbb_.push_slot::<DimensionValueType>(DimensionValue::VT_DIM_TYPE, dim_type, DimensionValueType::UNKNOWN);
-  }
-  #[inline]
-  pub fn add_dim_value(&mut self, dim_value: i64) {
-    self.fbb_.push_slot::<i64>(DimensionValue::VT_DIM_VALUE, dim_value, 0);
-  }
-  #[inline]
-  pub fn add_dim_param(&mut self, dim_param: flatbuffers::WIPOffset<&'b  str>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(DimensionValue::VT_DIM_PARAM, dim_param);
-  }
-  #[inline]
-  pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> DimensionValueBuilder<'a, 'b, A> {
-    let start = _fbb.start_table();
-    DimensionValueBuilder {
-      fbb_: _fbb,
-      start_: start,
-    }
-  }
-  #[inline]
-  pub fn finish(self) -> flatbuffers::WIPOffset<DimensionValue<'a>> {
-    let o = self.fbb_.end_table(self.start_);
-    flatbuffers::WIPOffset::new(o.value())
-  }
-}
-
-impl core::fmt::Debug for DimensionValue<'_> {
-  fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-    let mut ds = f.debug_struct("DimensionValue");
-      ds.field("dim_type", &self.dim_type());
-      ds.field("dim_value", &self.dim_value());
-      ds.field("dim_param", &self.dim_param());
       ds.finish()
   }
 }
@@ -5541,7 +5384,7 @@ pub unsafe fn root_as_model_unchecked(buf: &[u8]) -> Model {
 pub unsafe fn size_prefixed_root_as_model_unchecked(buf: &[u8]) -> Model {
   flatbuffers::size_prefixed_root_unchecked::<Model>(buf)
 }
-pub const MODEL_IDENTIFIER: &str = "OFB2";
+pub const MODEL_IDENTIFIER: &str = "OFB3";
 
 #[inline]
 pub fn model_buffer_has_identifier(buf: &[u8]) -> bool {

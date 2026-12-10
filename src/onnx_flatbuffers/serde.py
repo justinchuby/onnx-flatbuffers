@@ -17,7 +17,7 @@ import onnx_ir as ir
 
 from . import fbs
 
-_IDENTIFIER = b"OFB2"
+_IDENTIFIER = b"OFB3"
 _RAW64_SLOT = 6
 _U64 = struct.Struct("<Q")
 _CHUNK_SIZE = 8 * 1024 * 1024
@@ -127,19 +127,17 @@ class _Encoder:
             for domain, version in value.items()
         ))
 
-    def dimension(self, dim):
-        if isinstance(dim, int):
-            return self.table("DimensionValue", DimType=fbs.DimensionValueType.VALUE, DimValue=dim)
-        value = dim.value
-        if value is None:
-            return None
-        return self.table("DimensionValue", DimType=fbs.DimensionValueType.PARAM, DimParam=self.string(str(value)))
+    def dimension(self, dim, denotation=None):
+        size = dim if isinstance(dim, int) else None
+        symbol = None if size is not None or dim.value is None else str(dim.value)
+        return self.table("Dimension", Size=size, Symbol=self.string(symbol),
+                          Denotation=self.string(denotation))
 
     def shape(self, shape):
         if shape is None:
             return None
         return self.table("Shape", Dim=self.vector("Shape", "Dim", (
-            self.table("Dimension", Value=self.dimension(dim), Denotation=self.string(shape.get_denotation(index)))
+            self.dimension(dim, shape.get_denotation(index))
             for index, dim in enumerate(shape)
         )))
 
@@ -175,12 +173,14 @@ class _Encoder:
             fields["IrOriginalNameIsNone"] = tensor.name is None
         payload = None
         if isinstance(tensor, ir.ExternalTensor):
-            entries = {"location": os.fspath(tensor.location)}
-            for key in ("offset", "length"):
-                if (value := getattr(tensor, key)) is not None:
-                    entries[key] = str(value)
-            fields.update(DataLocation=fbs.TensorDataLocation.EXTERNAL,
-                          ExternalData=self.entries("Tensor", "ExternalData", entries))
+            location = os.fspath(tensor.location)
+            if not location or any(value is not None and not 0 <= value < 2**64
+                                   for value in (tensor.offset, tensor.length)):
+                raise ValueError(f"External tensor {tensor.name!r} requires a location and unsigned 64-bit offset/length.")
+            fields["ExternalData"] = self.table(
+                "ExternalData", Location=self.string(location),
+                Offset=tensor.offset, Length=tensor.length,
+            )
         elif tensor.dtype == ir.DataType.STRING:
             if not isinstance(tensor, ir.StringTensor):
                 raise ValueError(f"String tensor {tensor.name!r} must be an onnx_ir.StringTensor.")
@@ -372,20 +372,19 @@ def _graph_values(graph):
 
 
 def _dimension(table):
-    if table is None or table.DimType() == fbs.DimensionValueType.UNKNOWN:
+    if table is None:
         return ir.SymbolicDim(None)
-    if table.DimType() == fbs.DimensionValueType.VALUE:
-        return table.DimValue()
-    if table.DimType() == fbs.DimensionValueType.PARAM:
-        return ir.SymbolicDim(_text(table.DimParam()))
-    raise ValueError(f"Unknown OFB2 dimension tag {table.DimType()}.")
+    size, symbol = table.Size(), table.Symbol()
+    if size is not None and symbol is not None:
+        raise ValueError("An OFB2 dimension cannot have both a size and a symbol.")
+    return size if size is not None else ir.SymbolicDim(_text(symbol))
 
 
 def _shape(table):
     if table is None:
         return None
     dimensions = _vector(table, "Dim")
-    return ir.Shape((_dimension(dim.Value()) for dim in dimensions),
+    return ir.Shape((_dimension(dim) for dim in dimensions),
                     denotations=(_text(dim.Denotation()) for dim in dimensions), frozen=True)
 
 
@@ -463,15 +462,14 @@ class _Decoder:
         shape = ir.Shape(dims)
         dtype = ir.DataType(table.DataType())
         metadata = dict(name=name, doc_string=_text(table.DocString()), metadata_props=_entries(table))
-        if table.DataLocation() == fbs.TensorDataLocation.EXTERNAL:
-            entries = _entries(table, "ExternalData")
-            location = entries.get("location")
+        if (external := table.ExternalData()) is not None:
+            location = _text(external.Location())
             if not location:
                 raise ValueError(f"External tensor {name!r} is missing its sidecar location.")
-            offset, length = (int(entries[key]) if key in entries else None for key in ("offset", "length"))
-            if any(value is not None and value < 0 for value in (offset, length)):
-                raise ValueError(f"External tensor {name!r} has a negative offset or length.")
-            return ir.ExternalTensor(location, offset, length, dtype, shape=shape, base_dir=self.base_dir, **metadata)
+            if table.StringDataLength() or table._tab.Offset(4 + 2 * _RAW64_SLOT):
+                raise ValueError(f"External tensor {name!r} also contains embedded data.")
+            return ir.ExternalTensor(location, external.Offset(), external.Length(), dtype,
+                                     shape=shape, base_dir=self.base_dir, **metadata)
         if dtype == ir.DataType.STRING:
             return ir.StringTensor(_vector(table, "StringData"), shape=shape, **metadata)
         raw = tensor_data(table)
@@ -648,10 +646,10 @@ class _Decoder:
 
 def _root(buffer):
     if len(buffer) < 8 or buffer[4:8] != _IDENTIFIER:
-        raise ValueError("Not a native ONNX FlatBuffers model (missing OFB2 identifier).")
+        raise ValueError("Not a native ONNX FlatBuffers model (expected OFB3 identifier).")
     offset = struct.unpack_from("<I", buffer)[0]
     if not 8 <= offset <= len(buffer) - 4:
-        raise ValueError("Invalid OFB2 root table offset.")
+        raise ValueError("Invalid OFB3 root table offset.")
     return fbs.Model.GetRootAs(buffer)
 
 

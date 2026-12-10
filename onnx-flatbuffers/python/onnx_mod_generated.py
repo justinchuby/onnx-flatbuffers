@@ -83,17 +83,6 @@ class OperatorStatus(object):
     STABLE = 1
 
 
-class TensorDataLocation(object):
-    DEFAULT = 0
-    EXTERNAL = 1
-
-
-class DimensionValueType(object):
-    UNKNOWN = 0
-    VALUE = 1
-    PARAM = 2
-
-
 class ValueType(object):
     NONE = 0
     tensor_type = 1
@@ -120,7 +109,7 @@ class Attribute(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def AttributeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Attribute
     def Init(self, buf: bytes, pos: int):
@@ -494,7 +483,7 @@ class IntIntListEntry(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def IntIntListEntryBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # IntIntListEntry
     def Init(self, buf: bytes, pos: int):
@@ -567,7 +556,7 @@ class NodeDeviceConfiguration(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def NodeDeviceConfigurationBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # NodeDeviceConfiguration
     def Init(self, buf: bytes, pos: int):
@@ -647,7 +636,7 @@ class ShardingSpec(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def ShardingSpecBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # ShardingSpec
     def Init(self, buf: bytes, pos: int):
@@ -780,7 +769,7 @@ class ShardedDim(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def ShardedDimBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # ShardedDim
     def Init(self, buf: bytes, pos: int):
@@ -850,18 +839,18 @@ class SimpleShardedDim(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def SimpleShardedDimBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # SimpleShardedDim
     def Init(self, buf: bytes, pos: int):
         self._tab = flatbuffers.table.Table(buf, pos)
 
     # SimpleShardedDim
-    def Dim(self) -> Optional[DimensionValue]:
+    def Dim(self) -> Optional[Dimension]:
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
         if o != 0:
             x = self._tab.Indirect(o + self._tab.Pos)
-            obj = DimensionValue()
+            obj = Dimension()
             obj.Init(self._tab.Bytes, x)
             return obj
         return None
@@ -903,7 +892,7 @@ class TrainingInfo(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def TrainingInfoBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # TrainingInfo
     def Init(self, buf: bytes, pos: int):
@@ -1019,7 +1008,7 @@ class DeviceConfiguration(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def DeviceConfigurationBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # DeviceConfiguration
     def Init(self, buf: bytes, pos: int):
@@ -1095,7 +1084,7 @@ class StringStringEntry(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def StringStringEntryBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # StringStringEntry
     def Init(self, buf: bytes, pos: int):
@@ -1145,7 +1134,7 @@ class TensorAnnotation(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def TensorAnnotationBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # TensorAnnotation
     def Init(self, buf: bytes, pos: int):
@@ -1215,7 +1204,7 @@ class Tensor(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def TensorBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Tensor
     def Init(self, buf: bytes, pos: int):
@@ -1314,52 +1303,31 @@ class Tensor(object):
         return o == 0
 
     # Tensor
-    def ExternalData(self, j: int) -> Optional[StringStringEntry]:
+    def ExternalData(self) -> Optional[ExternalData]:
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
         if o != 0:
-            x = self._tab.Vector(o)
-            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
-            x = self._tab.Indirect(x)
-            obj = StringStringEntry()
+            x = self._tab.Indirect(o + self._tab.Pos)
+            obj = ExternalData()
             obj.Init(self._tab.Bytes, x)
             return obj
         return None
 
     # Tensor
-    def ExternalDataLength(self) -> int:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
-        if o != 0:
-            return self._tab.VectorLen(o)
-        return 0
-
-    # Tensor
-    def ExternalDataIsNone(self) -> bool:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
-        return o == 0
-
-    # Tensor
-    def DataLocation(self):
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(20))
-        if o != 0:
-            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
-        return 0
-
-    # Tensor
     def IrOriginalName(self) -> Optional[str]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(20))
         if o != 0:
             return self._tab.String(o + self._tab.Pos)
         return None
 
     # Tensor
     def IrOriginalNameIsNone(self):
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
         if o != 0:
             return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
         return False
 
 def TensorStart(builder: flatbuffers.Builder):
-    builder.StartObject(11)
+    builder.StartObject(10)
 
 def TensorAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -1391,19 +1359,103 @@ def TensorStartMetadataPropsVector(builder, numElems: int) -> int:
 def TensorAddExternalData(builder: flatbuffers.Builder, externalData: int):
     builder.PrependUOffsetTRelativeSlot(7, flatbuffers.number_types.UOffsetTFlags.py_type(externalData), 0)
 
-def TensorStartExternalDataVector(builder, numElems: int) -> int:
-    return builder.StartVector(4, numElems, 4)
-
-def TensorAddDataLocation(builder: flatbuffers.Builder, dataLocation: int):
-    builder.PrependUint8Slot(8, dataLocation, 0)
-
 def TensorAddIrOriginalName(builder: flatbuffers.Builder, irOriginalName: int):
-    builder.PrependUOffsetTRelativeSlot(9, flatbuffers.number_types.UOffsetTFlags.py_type(irOriginalName), 0)
+    builder.PrependUOffsetTRelativeSlot(8, flatbuffers.number_types.UOffsetTFlags.py_type(irOriginalName), 0)
 
 def TensorAddIrOriginalNameIsNone(builder: flatbuffers.Builder, irOriginalNameIsNone: bool):
-    builder.PrependBoolSlot(10, irOriginalNameIsNone, 0)
+    builder.PrependBoolSlot(9, irOriginalNameIsNone, 0)
 
 def TensorEnd(builder: flatbuffers.Builder) -> int:
+    return builder.EndObject()
+
+
+
+class ExternalData(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset: int = 0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ExternalData()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsExternalData(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    @classmethod
+    def ExternalDataBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
+
+    # ExternalData
+    def Init(self, buf: bytes, pos: int):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ExternalData
+    def Location(self) -> Optional[str]:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ExternalData
+    def Offset(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint64Flags, o + self._tab.Pos)
+        return None
+
+    # ExternalData
+    def Length(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint64Flags, o + self._tab.Pos)
+        return None
+
+    # ExternalData
+    def Extras(self, j: int) -> Optional[StringStringEntry]:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            x = self._tab.Vector(o)
+            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
+            x = self._tab.Indirect(x)
+            obj = StringStringEntry()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
+    # ExternalData
+    def ExtrasLength(self) -> int:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # ExternalData
+    def ExtrasIsNone(self) -> bool:
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        return o == 0
+
+def ExternalDataStart(builder: flatbuffers.Builder):
+    builder.StartObject(4)
+
+def ExternalDataAddLocation(builder: flatbuffers.Builder, location: int):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(location), 0)
+
+def ExternalDataAddOffset(builder: flatbuffers.Builder, offset: int):
+    builder.PrependUint64Slot(1, offset, None)
+
+def ExternalDataAddLength(builder: flatbuffers.Builder, length: int):
+    builder.PrependUint64Slot(2, length, None)
+
+def ExternalDataAddExtras(builder: flatbuffers.Builder, extras: int):
+    builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(extras), 0)
+
+def ExternalDataStartExtrasVector(builder, numElems: int) -> int:
+    return builder.StartVector(4, numElems, 4)
+
+def ExternalDataEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
 
 
@@ -1424,7 +1476,7 @@ class SparseTensor(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def SparseTensorBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # SparseTensor
     def Init(self, buf: bytes, pos: int):
@@ -1513,7 +1565,7 @@ class Shape(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def ShapeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Shape
     def Init(self, buf: bytes, pos: int):
@@ -1573,99 +1625,46 @@ class Dimension(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def DimensionBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Dimension
     def Init(self, buf: bytes, pos: int):
         self._tab = flatbuffers.table.Table(buf, pos)
 
     # Dimension
-    def Value(self) -> Optional[DimensionValue]:
+    def Size(self):
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
         if o != 0:
-            x = self._tab.Indirect(o + self._tab.Pos)
-            obj = DimensionValue()
-            obj.Init(self._tab.Bytes, x)
-            return obj
+            return self._tab.Get(flatbuffers.number_types.Int64Flags, o + self._tab.Pos)
         return None
 
     # Dimension
-    def Denotation(self) -> Optional[str]:
+    def Symbol(self) -> Optional[str]:
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
         if o != 0:
             return self._tab.String(o + self._tab.Pos)
         return None
 
-def DimensionStart(builder: flatbuffers.Builder):
-    builder.StartObject(2)
-
-def DimensionAddValue(builder: flatbuffers.Builder, value: int):
-    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(value), 0)
-
-def DimensionAddDenotation(builder: flatbuffers.Builder, denotation: int):
-    builder.PrependUOffsetTRelativeSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(denotation), 0)
-
-def DimensionEnd(builder: flatbuffers.Builder) -> int:
-    return builder.EndObject()
-
-
-
-class DimensionValue(object):
-    __slots__ = ['_tab']
-
-    @classmethod
-    def GetRootAs(cls, buf, offset: int = 0):
-        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
-        x = DimensionValue()
-        x.Init(buf, n + offset)
-        return x
-
-    @classmethod
-    def GetRootAsDimensionValue(cls, buf, offset=0):
-        """This method is deprecated. Please switch to GetRootAs."""
-        return cls.GetRootAs(buf, offset)
-    @classmethod
-    def DimensionValueBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
-
-    # DimensionValue
-    def Init(self, buf: bytes, pos: int):
-        self._tab = flatbuffers.table.Table(buf, pos)
-
-    # DimensionValue
-    def DimType(self):
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
-        if o != 0:
-            return self._tab.Get(flatbuffers.number_types.Int8Flags, o + self._tab.Pos)
-        return 0
-
-    # DimensionValue
-    def DimValue(self):
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
-        if o != 0:
-            return self._tab.Get(flatbuffers.number_types.Int64Flags, o + self._tab.Pos)
-        return 0
-
-    # DimensionValue
-    def DimParam(self) -> Optional[str]:
+    # Dimension
+    def Denotation(self) -> Optional[str]:
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
         if o != 0:
             return self._tab.String(o + self._tab.Pos)
         return None
 
-def DimensionValueStart(builder: flatbuffers.Builder):
+def DimensionStart(builder: flatbuffers.Builder):
     builder.StartObject(3)
 
-def DimensionValueAddDimType(builder: flatbuffers.Builder, dimType: int):
-    builder.PrependInt8Slot(0, dimType, 0)
+def DimensionAddSize(builder: flatbuffers.Builder, size: int):
+    builder.PrependInt64Slot(0, size, None)
 
-def DimensionValueAddDimValue(builder: flatbuffers.Builder, dimValue: int):
-    builder.PrependInt64Slot(1, dimValue, 0)
+def DimensionAddSymbol(builder: flatbuffers.Builder, symbol: int):
+    builder.PrependUOffsetTRelativeSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(symbol), 0)
 
-def DimensionValueAddDimParam(builder: flatbuffers.Builder, dimParam: int):
-    builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(dimParam), 0)
+def DimensionAddDenotation(builder: flatbuffers.Builder, denotation: int):
+    builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(denotation), 0)
 
-def DimensionValueEnd(builder: flatbuffers.Builder) -> int:
+def DimensionEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
 
 
@@ -1686,7 +1685,7 @@ class TypeInfo(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def TypeInfoBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # TypeInfo
     def Init(self, buf: bytes, pos: int):
@@ -1761,7 +1760,7 @@ class TensorType(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def TensorTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # TensorType
     def Init(self, buf: bytes, pos: int):
@@ -1814,7 +1813,7 @@ class SequenceType(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def SequenceTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # SequenceType
     def Init(self, buf: bytes, pos: int):
@@ -1857,7 +1856,7 @@ class MapType(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def MapTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # MapType
     def Init(self, buf: bytes, pos: int):
@@ -1910,7 +1909,7 @@ class OptionalType(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def OptionalTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # OptionalType
     def Init(self, buf: bytes, pos: int):
@@ -1953,7 +1952,7 @@ class SparseTensorType(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def SparseTensorTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # SparseTensorType
     def Init(self, buf: bytes, pos: int):
@@ -2006,7 +2005,7 @@ class OperatorSetId(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def OperatorSetIdBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # OperatorSetId
     def Init(self, buf: bytes, pos: int):
@@ -2056,7 +2055,7 @@ class ValueInfo(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def ValueInfoBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # ValueInfo
     def Init(self, buf: bytes, pos: int):
@@ -2162,7 +2161,7 @@ class Node(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def NodeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Node
     def Init(self, buf: bytes, pos: int):
@@ -2394,7 +2393,7 @@ class Graph(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def GraphBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Graph
     def Init(self, buf: bytes, pos: int):
@@ -2714,7 +2713,7 @@ class Function(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def FunctionBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Function
     def Init(self, buf: bytes, pos: int):
@@ -3082,7 +3081,7 @@ class Model(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def ModelBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # Model
     def Init(self, buf: bytes, pos: int):
@@ -3335,7 +3334,7 @@ class OpaqueType(object):
         return cls.GetRootAs(buf, offset)
     @classmethod
     def OpaqueTypeBufferHasIdentifier(cls, buf, offset, size_prefixed=False):
-        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x32", size_prefixed=size_prefixed)
+        return flatbuffers.util.BufferHasIdentifier(buf, offset, b"\x4F\x46\x42\x33", size_prefixed=size_prefixed)
 
     # OpaqueType
     def Init(self, buf: bytes, pos: int):
