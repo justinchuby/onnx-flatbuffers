@@ -9,7 +9,7 @@ import os
 import struct
 import tempfile
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import flatbuffers
 import numpy as np
@@ -78,6 +78,29 @@ class RuntimeTensor(ir.LazyTensor):
 
 def _text(value):
     return None if value is None else value.decode("utf-8")
+
+
+def _sidecar_location(location, name, *, base_dir=None):
+    portable = location.replace("\\", "/")
+    if (
+        not portable
+        or PureWindowsPath(location).anchor
+        or ".." in portable.split("/")
+        or ":" in portable
+        or "\x00" in portable
+    ):
+        raise ValueError(
+            f"External tensor {name!r} has invalid sidecar location {location!r}; "
+            "use a relative path below the model directory without parent traversal."
+        )
+    if base_dir is not None:
+        base = Path(base_dir).resolve()
+        if not (base / portable).resolve().is_relative_to(base):
+            raise ValueError(
+                f"External tensor {name!r} sidecar {location!r} resolves outside "
+                f"{str(base)!r}; move the sidecar under that directory."
+            )
+    return portable
 
 
 def _string(value):
@@ -247,7 +270,7 @@ class _Encoder:
                 raise ValueError("Runtime external tensors require a nonempty name.")
             fields["ExternalData"] = self.table("ExternalData")
         elif isinstance(tensor, ir.ExternalTensor):
-            location = os.fspath(tensor.location)
+            location = _sidecar_location(os.fspath(tensor.location), tensor.name)
             if not location or any(
                 value is not None and not 0 <= value < 2**64
                 for value in (tensor.offset, tensor.length)
@@ -702,7 +725,7 @@ class _Decoder:
                     f"External tensor {name!r} has an empty sidecar location; omit it for runtime resolution."
                 )
             return ir.ExternalTensor(
-                location,
+                _sidecar_location(location, name, base_dir=self.base_dir),
                 external.Offset(),
                 external.Length(),
                 dtype,

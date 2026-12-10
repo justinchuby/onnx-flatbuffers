@@ -1,4 +1,4 @@
-"""Generate the OFB2 FlatBuffers schema from an immutable ONNX proto."""
+"""Generate the FlatBuffers schema from an immutable ONNX proto."""
 
 import argparse
 import hashlib
@@ -112,6 +112,15 @@ def render(proto):
             raise ValueError(
                 f"Protobuf fields changed in {source}: new={sorted(set(fields) - expected)}, "
                 f"missing={sorted(expected - set(fields))}. Update the append-only schema layout."
+            )
+        if table == "ExternalData":
+            lines.extend(
+                [
+                    "// Marks an external tensor; do not combine with embedded data.",
+                    "// Omit location for runtime resolution: Tensor.name must be nonempty",
+                    "// and offset and length must be absent. An empty location is invalid.",
+                    "// Sidecar locations are nonempty paths relative to the model directory.",
+                ]
             )
         lines.append(f"table {table} {{")
         slot = 0

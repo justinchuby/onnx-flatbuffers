@@ -62,6 +62,9 @@ The Python reader does not verify the entire FlatBuffer; open only trusted files
   relative paths against the model file's directory; pass `base_dir` to
   `fb.deserialize` when loading a buffer. Preserve the relative layout when
   moving the model and its weights.
+  Sidecar paths must stay below that directory: absolute paths, parent
+  traversal, and symlinks resolving outside it are rejected. Only load models
+  and sidecar directories you trust; do not modify links while weights are in use.
 - **Runtime-resolved weights (unreleased):** Use
   `fb.RuntimeTensor("weight", ir.DataType.FLOAT, ir.Shape([2]))` as an
   initializer's `const_value` to store a named reference without a file path.

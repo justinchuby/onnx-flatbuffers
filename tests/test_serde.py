@@ -272,6 +272,35 @@ def test_runtime_tensor_round_trip(tmp_path):
         assert fb.serialize(loaded) == fb.serialize(model)
 
 
+@pytest.mark.parametrize(
+    "location", ["../weights.bin", r"..\weights.bin", r"C:\weights.bin"]
+)
+def test_external_tensor_rejects_unconfined_path(location):
+    model, _ = _model()
+    value = model.graph.initializers["weight"]
+    value.const_value = ir.ExternalTensor(
+        location, 0, 24, dtype=value.dtype, shape=value.shape, name=value.name
+    )
+    with pytest.raises(ValueError, match="relative path below the model directory"):
+        fb.serialize(model)
+
+
+def test_external_tensor_rejects_escaping_symlink(tmp_path):
+    model, _ = _model()
+    value = model.graph.initializers["weight"]
+    value.const_value = ir.ExternalTensor(
+        "weights.bin", 0, 24, dtype=value.dtype, shape=value.shape, name=value.name
+    )
+    base = tmp_path / "model"
+    base.mkdir()
+    try:
+        (base / "weights.bin").symlink_to(tmp_path / "outside.bin")
+    except OSError as exc:
+        pytest.skip(f"Cannot create symlinks: {exc}")
+    with pytest.raises(ValueError, match="resolves outside"):
+        fb.deserialize(fb.serialize(model), base_dir=base)
+
+
 def test_external_tensor_round_trip(tmp_path):
     model, weight = _model()
     value = model.graph.initializers["weight"]

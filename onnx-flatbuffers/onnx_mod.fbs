@@ -169,6 +169,10 @@ table Tensor {
   external_data:ExternalData (id: 7);
 }
 
+// Marks an external tensor; do not combine with embedded data.
+// Omit location for runtime resolution: Tensor.name must be nonempty
+// and offset and length must be absent. An empty location is invalid.
+// Sidecar locations are nonempty paths relative to the model directory.
 table ExternalData {
   location:string (id: 0);
   offset:uint64 = null (id: 1);
