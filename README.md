@@ -72,11 +72,11 @@ The Python reader does not verify the entire FlatBuffer; open only trusted files
 
 ## Format compatibility
 
-[PyPI release 0.1.0](https://pypi.org/project/onnx-flatbuffers/0.1.0/) uses
-`OFB2`. This unreleased checkout uses `OFB3` and cannot load `OFB2` or
-`OFBS` files. Use the same version to write and read files; do not assume
-compatibility between unreleased revisions that share an identifier. To migrate,
-regenerate the file from the original ONNX model with the intended reader version.
+This unreleased checkout writes `OFB3` files, which are not compatible with
+files written by the current PyPI release. Use the same version to write and
+read files; do not assume compatibility between unreleased revisions that
+share an identifier. To migrate, regenerate the file from the original ONNX
+model with the intended reader version.
 
 The IR codec does not represent every ONNX field. It does not expose training
 graphs, sparse initializers, segmented tensors, map/opaque types, or arbitrary
