@@ -1,84 +1,110 @@
 # onnx-flatbuffers
 
-Serialize an [`onnx-ir`](https://onnx.ai/ir-py/) model to a FlatBuffers file with
-embedded weights:
+Save and load [`onnx-ir`](https://onnx.ai/ir-py/) models in a FlatBuffers format
+that memory-maps embedded weights. The codec works directly with ONNX IR;
+FlatBuffers files are not ONNX protobuf files.
+
+## Install
+
+```sh
+pip install onnx-flatbuffers
+```
+
+The examples below target the **unreleased** version. To try it, clone this
+repository and run `pip install .` from the checkout.
+
+## Save and load
 
 ```python
+import numpy as np
 import onnx_ir as ir
 import onnx_flatbuffers as fb
 
-model = ir.load("model.onnx")
-fb.save(model, "model.onnx2")
-mapped_model = fb.load("model.onnx2")
+weight = ir.Value(
+    name="weight", const_value=ir.Tensor(np.array([1, 2], dtype=np.float32))
+)
+graph = ir.Graph([], [weight], nodes=[], initializers=[weight], opset_imports={"": 23})
+model = ir.Model(graph, ir_version=10)
 
-# Or access FlatBuffers tables directly, without constructing an IR graph.
+fb.save(model, "model.onnx2")
+loaded = fb.load("model.onnx2")
+print(loaded.graph.initializers["weight"].const_value.numpy())  # [1. 2.]
+
+# Read the same weights without constructing an IR graph.
 table = fb.open_model("model.onnx2")
-raw_weights = fb.tensor_data(table.Graph().Initializer(0))
+raw = fb.tensor_data(table.Graph().Initializer(0))
+assert not raw.flags.writeable
 ```
 
-`serialize(model)` returns the same format as `save`, as in-memory bytes.
-`deserialize(buffer)` also accepts an existing read-only mmap. The wire format is
-[`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with root `Model` and identifier
-`OFB3`, not an embedded ONNX protobuf. Older wire layouts are not supported.
+To convert an existing ONNX model, use `fb.save(ir.load("model.onnx"), "model.onnx2")`.
+For in-memory files, use `fb.serialize(model)` and `fb.deserialize(buffer)`.
 
-`open_model` maps the file read-only and reads tables on demand. Individual
-string accesses allocate bytes; raw tensor vector access exposes a NumPy view.
-`load` constructs an editable Python IR graph directly from the FlatBuffers
-tables, without creating an ONNX protobuf or using the IR proto serde.
-Embedded byte-addressable numeric
-weights (initializers and tensor attributes, including inside subgraphs and
-functions) are read-only NumPy views of the same mapping, not protobuf copies.
-The mapping stays alive with the table or any surviving tensor/array view,
-even after the model is gone. Don't overwrite or truncate a mapped file while
-its views are live.
+## What is memory-mapped?
 
-`save` writes a single native FlatBuffer with `Tensor.raw_data64`, a
-`vector64` of bytes: both the offset from the table field and the vector's
-length are little-endian 64-bit values. It streams payloads after the
-FlatBuffer metadata and can exceed 2 GiB with 64-bit Python. Contiguous
-little-endian NumPy-backed tensors are written without making a full payload
-copy; other tensor implementations may materialize a payload while writing.
-The FlatBuffers metadata builder remains limited to buffers under 2 GiB.
-Use `save` rather than `serialize` for large models to avoid holding the
-complete encoded file in memory. Older `OFBS` files are not supported.
+`fb.open_model` maps the file read-only and accesses tables on demand.
+`fb.load` builds an editable Python IR graph, but embedded byte-addressable
+numeric tensors remain read-only NumPy views of the mapping. Live views retain
+the mapping even after the model is gone. Do not overwrite or truncate the file
+while any mapped views are live.
 
-Upstream flatc 25.2.10 supports native `vector64` in C++ but rejects Python
-and Rust code generation for that schema, and the upstream Python builder
-only emits 32-bit offsets. The C++ bindings use upstream
-`FlatBufferBuilder64`; the Python adapter writes and reads the native
-64-bit field directly, with no native runtime dependency or custom
-container. Use `tensor_data` to read weights from a mapped table in Python.
-For large buffers, C++ callers using the generated verifier must set
-`flatbuffers::Verifier::Options::max_size` greater than the file size.
+String tensors materialize when loaded into IR. Packed sub-byte tensors expose
+a zero-copy `numpy_packed()` view; `numpy()` unpacks them. Use `save` for large
+models: it streams payloads and supports files over 2 GiB with 64-bit Python,
+while FlatBuffers metadata itself must fit below 2 GiB. Some tensor
+implementations may materialize their bytes when saving.
 
-String tensors materialize on the IR path. Packed sub-byte tensors retain a
-zero-copy `numpy_packed()` view; `numpy()` unpacks their values. External
-tensor locations, offsets, and lengths are preserved without embedding or
-copying sidecar files. An `ExternalData` table marks a tensor as external;
-byte offsets and lengths are optional unsigned integers. Dimensions contain
-either a size (including zero), a symbol, or neither for an unknown dimension.
-`load` resolves relative sidecar locations against the
-model file's directory; pass `base_dir` to `deserialize` for in-memory data.
-Keep the same relative sidecar layout when moving models. The IR codec does
-not expose proto-only state such as training graphs, sparse initializers,
-segmented tensors, map/opaque types, or extra external-data keys not stored
-by `onnx_ir.ExternalTensor`. Sparse tensor attributes use the public
-`SparseTensorProtocol`. Arbitrary Python `meta` entries are not serialized;
-ONNX quantization annotations are.
-The schema includes protobuf-derived fields beyond those the IR codec can
-materialize.
-The Python bindings do not verify the full FlatBuffer; open only trusted files.
+The Python reader does not verify the entire FlatBuffer; open only trusted files.
 
-Run the property tests with `python -m pytest` after installing `.[test]`.
-Set `ONNX_FB_LARGE_TEST=1` to include a real >2 GiB write and mmap check;
-allow at least 2 GiB of free disk space and use 64-bit Python.
+## External weights
 
-To regenerate the schema and bindings, run `python tools/generate_schema.py`
-then `bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc 25.2.10.
-The schema generator verifies the pinned upstream proto checksum, reads the
-compiled descriptor, and requires every field to be mapped. Append fields to
+- **Sidecars:** Existing `ir.ExternalTensor` references retain their file paths
+  and byte ranges. Saving does not copy or embed the sidecar. `fb.load` resolves
+  relative paths against the model file's directory; pass `base_dir` to
+  `fb.deserialize` when loading a buffer. Preserve the relative layout when
+  moving the model and its weights.
+  Sidecar paths must stay below that directory: absolute paths, parent
+  traversal, and symlinks resolving outside it are rejected. Only load models
+  and sidecar directories you trust; do not modify links while weights are in use.
+- **Runtime-resolved weights (unreleased):** Use
+  `fb.RuntimeTensor("weight", ir.DataType.FLOAT, ir.Shape([2]))` as an
+  initializer's `const_value` to store a named reference without a file path.
+  Saving and loading do not look for a weight file. Before execution, the
+  consuming runtime must supply matching data, for example by replacing the
+  initializer's `const_value` with an `ir.Tensor`. Initializers use the graph
+  value name as their lookup name; other tensors keep their own names.
+
+## Format compatibility
+
+This unreleased checkout writes `OFB3` files, which are not compatible with
+files written by the current PyPI release. Use the same version to write and
+read files; do not assume compatibility between unreleased revisions that
+share an identifier. To migrate, regenerate the file from the original ONNX
+model with the intended reader version.
+
+The IR codec does not represent every ONNX field. It does not expose training
+graphs, sparse initializers, segmented tensors, map/opaque types, or arbitrary
+Python `meta` entries. Graph quantization annotations and function initializers
+are stored; function quantization annotations are not. A loaded function body
+uses the function's name rather than storing a separate graph name.
+Subgraphs inherit their enclosing model or function's opset imports. Value
+information stores shapes through tensor type variants, not as standalone shapes
+or cached constants.
+
+## Contributing
+
+Install with `pip install -e ".[test]"`, then run `python -m pytest`.
+Set `ONNX_FB_LARGE_TEST=1` to exercise a real >2 GiB write and mmap; use
+64-bit Python and allow at least 3 GiB of free disk space.
+
+Regenerate [`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with
+`python tools/generate_schema.py`, then run
+`bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc 25.2.10.
+The generator checks the pinned upstream ONNX proto checksum and requires every
+field to be mapped or explicitly excluded. Append fields in
 `tools/schema_layout.py` without reordering existing fields or union tags.
-The layout also specifies intentional wire overrides, including `vector64`
-for raw tensor bytes and the ONNX type and dimension oneofs.
-Protobuf's typed numeric arrays and tensor segments are intentionally excluded;
-embedded numeric tensors use only `raw_data64`.
+
+Embedded numeric data uses native `vector64` bytes, not protobuf typed numeric
+arrays. flatc 25.2.10 generates native `vector64` bindings only for C++; the
+Python codec handles that field directly, and Python and Rust generated bindings
+expose metadata. C++ callers verifying a large file must set
+`flatbuffers::Verifier::Options::max_size` greater than the file size.

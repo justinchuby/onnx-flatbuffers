@@ -2,6 +2,7 @@
 
 For flatc usage, see https://google.github.io/flatbuffers/flatbuffers_guide_using_schema_compiler.html
 """
+
 import argparse
 import os
 import pathlib

@@ -167,10 +167,12 @@ table Tensor {
   metadata_props:[StringStringEntry] (id: 5);
   raw_data64:[ubyte] (id: 6, vector64);
   external_data:ExternalData (id: 7);
-  ir_original_name:string (id: 8);
-  ir_original_name_is_none:bool (id: 9);
 }
 
+// Marks an external tensor; do not combine with embedded data.
+// Omit location for runtime resolution: Tensor.name must be nonempty
+// and offset and length must be absent. An empty location is invalid.
+// Sidecar locations are nonempty paths relative to the model directory.
 table ExternalData {
   location:string (id: 0);
   offset:uint64 = null (id: 1);
@@ -197,7 +199,6 @@ table Dimension {
 table TypeInfo {
   value:ValueType (id: 1);
   denotation:string (id: 2);
-  shape:Shape (id: 3);
 }
 
 table TensorType {
@@ -233,7 +234,6 @@ table ValueInfo {
   type:TypeInfo (id: 1);
   doc_string:string (id: 2);
   metadata_props:[StringStringEntry] (id: 3);
-  const_value:Tensor (id: 4);
 }
 
 table Node {
@@ -261,7 +261,6 @@ table Graph {
   quantization_annotation:[TensorAnnotation] (id: 7);
   doc_string:string (id: 8);
   metadata_props:[StringStringEntry] (id: 9);
-  opset_import:[OperatorSetId] (id: 10);
 }
 
 table Function {
@@ -277,9 +276,7 @@ table Function {
   doc_string:string (id: 9);
   metadata_props:[StringStringEntry] (id: 10);
   attribute_names:[string] (id: 11);
-  graph_name:string (id: 12);
-  quantization_annotation:[TensorAnnotation] (id: 13);
-  initializer:[Tensor] (id: 14);
+  initializer:[Tensor] (id: 12);
 }
 
 table Model {
