@@ -157,7 +157,7 @@ class _Encoder:
 
     def type_info(self, type_, shape=None):
         if type_ is None:
-            return None if shape is None else self.table("TypeInfo", Shape=self.shape(shape))
+            return None
         if isinstance(type_, (ir.TensorType, ir.SparseTensorType)):
             if isinstance(type_, ir.SparseTensorType):
                 kind, tag = "SparseTensorType", fbs.ValueType.sparse_tensor_type
@@ -250,10 +250,9 @@ class _Encoder:
         return self.table("Attribute", **fields)
 
     def value_info(self, value):
-        constant = None if value.is_initializer() or value.const_value is None else self.tensor(value.const_value)
         return self.table("ValueInfo", Name=self.string(_value_name(value)),
                           Type=self.type_info(value.type, value.shape), DocString=self.string(value.doc_string),
-                          MetadataProps=self.metadata("ValueInfo", value), ConstValue=constant)
+                          MetadataProps=self.metadata("ValueInfo", value))
 
     def annotation(self, value, entries):
         return self.table("TensorAnnotation", TensorName=self.string(_value_name(value)),
@@ -303,16 +302,9 @@ class _Encoder:
                 self.value_info(value) for value in values
                 if value.name and (
                     value.type is not None or value.shape is not None or value.doc_string is not None or value.metadata_props
-                    or (value.const_value is not None and not value.is_initializer())
                 )
             )),
-            "QuantizationAnnotation": self.vector(kind, "QuantizationAnnotation", (
-                self.annotation(value, entries)
-                for value in _graph_values(graph)
-                if (entries := value.meta.get(_QUANTIZATION)) is not None
-            )),
             "DocString": self.string(graph.doc_string), "MetadataProps": self.metadata(kind, graph),
-            "OpsetImport": self.opsets(kind, graph.opset_imports),
         }
 
     def graph(self, graph):
@@ -323,6 +315,11 @@ class _Encoder:
             "Graph", Name=self.string(graph.name), **fields,
             Input=self.vector("Graph", "Input", map(self.value_info, graph.inputs)),
             Output=self.vector("Graph", "Output", map(self.value_info, graph.outputs)),
+            QuantizationAnnotation=self.vector("Graph", "QuantizationAnnotation", (
+                self.annotation(value, entries)
+                for value in _graph_values(graph)
+                if (entries := value.meta.get(_QUANTIZATION)) is not None
+            )),
             Initializer=self.initializers("Graph", graph),
         )
 
@@ -338,7 +335,7 @@ class _Encoder:
         graph = function.graph
         return self.table(
             "Function", Name=self.string(function.name), Domain=self.string(function.domain),
-            Overload=self.string(function.overload), GraphName=self.string(graph.name),
+            Overload=self.string(function.overload), OpsetImport=self.opsets("Function", graph.opset_imports),
             Input=self.strings("Function", "Input", map(_value_name, graph.inputs)),
             Output=self.strings("Function", "Output", map(_value_name, graph.outputs)),
             Attribute=self.vector("Function", "Attribute", map(self.attribute, function.attributes.values())),
@@ -408,7 +405,7 @@ def _type_info(table):
         return ir.TypeAndShape(None, None)
     tag = table.ValueType()
     if tag == fbs.ValueType.NONE:
-        return ir.TypeAndShape(None, _shape(table.Shape()))
+        return ir.TypeAndShape(None, None)
     kinds = {
         fbs.ValueType.tensor_type: (fbs.TensorType, ir.TensorType),
         fbs.ValueType.sparse_tensor_type: (fbs.SparseTensorType, ir.SparseTensorType),
@@ -508,10 +505,8 @@ class _Decoder:
         if (doc := _text(info.DocString())) is not None:
             value.doc_string = doc
         value.metadata_props.update(_entries(info))
-        if (constant := info.ConstValue()) is not None:
-            value.const_value = self.tensor(constant)
 
-    def attribute(self, table, scopes):
+    def attribute(self, table, scopes, opsets):
         name = _text(table.Name())
         tag = ir.AttributeType(table.Type())
         ref = _text(table.RefAttrName())
@@ -531,8 +526,8 @@ class _Decoder:
         else:
             decoders = {
                 ir.AttributeType.TENSOR: (self.tensor, False), ir.AttributeType.TENSORS: (self.tensor, True),
-                ir.AttributeType.GRAPH: (lambda graph: self.graph(graph, scopes), False),
-                ir.AttributeType.GRAPHS: (lambda graph: self.graph(graph, scopes), True),
+                ir.AttributeType.GRAPH: (lambda graph: self.graph_like(graph, scopes, opsets), False),
+                ir.AttributeType.GRAPHS: (lambda graph: self.graph_like(graph, scopes, opsets), True),
                 ir.AttributeType.SPARSE_TENSOR: (self.sparse_tensor, False),
                 ir.AttributeType.SPARSE_TENSORS: (self.sparse_tensor, True),
                 ir.AttributeType.TYPE_PROTO: (_type_info, False),
@@ -565,7 +560,7 @@ class _Decoder:
         configuration = None if name is None else self.configurations.setdefault(name, ir.ModelConfiguration(name, 0))
         return ir.NodeDeviceConfiguration(configuration, tuple(specs), _optional_scalar(table, "PipelineStage", 2))
 
-    def graph_like(self, table, parents, *, function=False):
+    def graph_like(self, table, parents, opsets, *, function=False):
         if not function and table.SparseInitializerLength():
             raise ValueError("Sparse initializers are not representable in an ONNX IR graph.")
         scope = {}
@@ -604,14 +599,14 @@ class _Decoder:
                 self.apply_value_info(value, info)
             for value, info in zip(outputs, _vector(table, "Output")):
                 self.apply_value_info(value, info)
-        for entry in _vector(table, "QuantizationAnnotation"):
-            value = _resolve(scopes, _text(entry.TensorName()))
-            value.meta[_QUANTIZATION] = _entries(entry, "QuantParameterTensorNames")
+            for entry in _vector(table, "QuantizationAnnotation"):
+                value = _resolve(scopes, _text(entry.TensorName()))
+                value.meta[_QUANTIZATION] = _entries(entry, "QuantParameterTensorNames")
         nodes = [
             ir.Node(
                 _text(node.Domain()) or "", _text(node.OpType()),
                 [None if not name else _resolve(scopes, _text(name)) for name in _vector(node, "Input")],
-                [self.attribute(attr, scopes) for attr in _vector(node, "Attribute")],
+                [self.attribute(attr, scopes, opsets) for attr in _vector(node, "Attribute")],
                 outputs=values, overload=_text(node.Overload()) or "", name=_text(node.Name()),
                 doc_string=_text(node.DocString()), metadata_props=_entries(node),
                 version=_optional_scalar(node, "Version", 10),
@@ -623,21 +618,19 @@ class _Decoder:
         ]
         return ir.Graph(
             inputs, outputs, nodes=nodes, initializers=initializers,
-            name=_text(table.GraphName() if function else table.Name()), doc_string=_text(table.DocString()),
-            metadata_props=_entries(table), opset_imports=_opsets(table),
+            name=None if function else _text(table.Name()), doc_string=_text(table.DocString()),
+            metadata_props=_entries(table), opset_imports=opsets,
         )
 
-    def graph(self, table, parents=()):
-        return self.graph_like(table, parents)
-
     def function(self, table):
-        attributes = {attr.name: attr for attr in (self.attribute(entry, ()) for entry in _vector(table, "Attribute"))}
+        opsets = _opsets(table)
+        attributes = {attr.name: attr for attr in (self.attribute(entry, (), opsets) for entry in _vector(table, "Attribute"))}
         for entry in _vector(table, "AttributeNames"):
             name = _text(entry)
             attributes.setdefault(name, ir.Attr(name, ir.AttributeType.UNDEFINED, None))
         return ir.Function(
             _text(table.Domain()) or "", _text(table.Name()), _text(table.Overload()) or "",
-            graph=self.graph_like(table, (), function=True), attributes=attributes,
+            graph=self.graph_like(table, (), opsets, function=True), attributes=attributes,
         )
 
     def model(self, table):
@@ -648,8 +641,7 @@ class _Decoder:
             for item in _vector(table, "Configuration")
         )
         self.configurations = {config.name: config for config in configurations}
-        graph = self.graph(table.Graph())
-        graph.opset_imports.update(_opsets(table))
+        graph = self.graph_like(table.Graph(), (), _opsets(table))
         return ir.Model(
             graph, ir_version=table.IrVersion(), model_version=_optional_scalar(table, "ModelVersion", 5),
             producer_name=_text(table.ProducerName()), producer_version=_text(table.ProducerVersion()),

@@ -71,7 +71,11 @@ not expose proto-only state such as training graphs, sparse initializers,
 segmented tensors, map/opaque types, or extra external-data keys not stored
 by `onnx_ir.ExternalTensor`. Sparse tensor attributes use the public
 `SparseTensorProtocol`. Arbitrary Python `meta` entries are not serialized;
-ONNX quantization annotations are.
+ONNX graph quantization annotations are. Subgraphs inherit their enclosing
+model or function's opset imports. Function graph names and quantization
+annotations are not stored, but function initializers are. Value information
+does not store constants or standalone shapes; tensor type variants retain
+their shapes.
 The schema includes protobuf-derived fields beyond those the IR codec can
 materialize.
 The Python bindings do not verify the full FlatBuffer; open only trusted files.

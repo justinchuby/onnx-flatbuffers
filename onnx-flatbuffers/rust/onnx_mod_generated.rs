@@ -2933,7 +2933,6 @@ impl<'a> TypeInfo<'a> {
   pub const VT_VALUE_TYPE: flatbuffers::VOffsetT = 4;
   pub const VT_VALUE: flatbuffers::VOffsetT = 6;
   pub const VT_DENOTATION: flatbuffers::VOffsetT = 8;
-  pub const VT_SHAPE: flatbuffers::VOffsetT = 10;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -2945,7 +2944,6 @@ impl<'a> TypeInfo<'a> {
     args: &'args TypeInfoArgs<'args>
   ) -> flatbuffers::WIPOffset<TypeInfo<'bldr>> {
     let mut builder = TypeInfoBuilder::new(_fbb);
-    if let Some(x) = args.shape { builder.add_shape(x); }
     if let Some(x) = args.denotation { builder.add_denotation(x); }
     if let Some(x) = args.value { builder.add_value(x); }
     builder.add_value_type(args.value_type);
@@ -2973,13 +2971,6 @@ impl<'a> TypeInfo<'a> {
     // Created from valid Table for this object
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(TypeInfo::VT_DENOTATION, None)}
-  }
-  #[inline]
-  pub fn shape(&self) -> Option<Shape<'a>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<Shape>>(TypeInfo::VT_SHAPE, None)}
   }
   #[inline]
   #[allow(non_snake_case)]
@@ -3092,7 +3083,6 @@ impl flatbuffers::Verifiable for TypeInfo<'_> {
         }
      })?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("denotation", Self::VT_DENOTATION, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<Shape>>("shape", Self::VT_SHAPE, false)?
      .finish();
     Ok(())
   }
@@ -3101,7 +3091,6 @@ pub struct TypeInfoArgs<'a> {
     pub value_type: ValueType,
     pub value: Option<flatbuffers::WIPOffset<flatbuffers::UnionWIPOffset>>,
     pub denotation: Option<flatbuffers::WIPOffset<&'a str>>,
-    pub shape: Option<flatbuffers::WIPOffset<Shape<'a>>>,
 }
 impl<'a> Default for TypeInfoArgs<'a> {
   #[inline]
@@ -3110,7 +3099,6 @@ impl<'a> Default for TypeInfoArgs<'a> {
       value_type: ValueType::NONE,
       value: None,
       denotation: None,
-      shape: None,
     }
   }
 }
@@ -3131,10 +3119,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> TypeInfoBuilder<'a, 'b, A> {
   #[inline]
   pub fn add_denotation(&mut self, denotation: flatbuffers::WIPOffset<&'b  str>) {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(TypeInfo::VT_DENOTATION, denotation);
-  }
-  #[inline]
-  pub fn add_shape(&mut self, shape: flatbuffers::WIPOffset<Shape<'b >>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<Shape>>(TypeInfo::VT_SHAPE, shape);
   }
   #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> TypeInfoBuilder<'a, 'b, A> {
@@ -3204,7 +3188,6 @@ impl core::fmt::Debug for TypeInfo<'_> {
         },
       };
       ds.field("denotation", &self.denotation());
-      ds.field("shape", &self.shape());
       ds.finish()
   }
 }
@@ -3878,7 +3861,6 @@ impl<'a> ValueInfo<'a> {
   pub const VT_TYPE_: flatbuffers::VOffsetT = 6;
   pub const VT_DOC_STRING: flatbuffers::VOffsetT = 8;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 10;
-  pub const VT_CONST_VALUE: flatbuffers::VOffsetT = 12;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -3890,7 +3872,6 @@ impl<'a> ValueInfo<'a> {
     args: &'args ValueInfoArgs<'args>
   ) -> flatbuffers::WIPOffset<ValueInfo<'bldr>> {
     let mut builder = ValueInfoBuilder::new(_fbb);
-    if let Some(x) = args.const_value { builder.add_const_value(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
     if let Some(x) = args.type_ { builder.add_type_(x); }
@@ -3927,13 +3908,6 @@ impl<'a> ValueInfo<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(ValueInfo::VT_METADATA_PROPS, None)}
   }
-  #[inline]
-  pub fn const_value(&self) -> Option<Tensor<'a>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<Tensor>>(ValueInfo::VT_CONST_VALUE, None)}
-  }
 }
 
 impl flatbuffers::Verifiable for ValueInfo<'_> {
@@ -3947,7 +3921,6 @@ impl flatbuffers::Verifiable for ValueInfo<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<TypeInfo>>("type_", Self::VT_TYPE_, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("doc_string", Self::VT_DOC_STRING, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<Tensor>>("const_value", Self::VT_CONST_VALUE, false)?
      .finish();
     Ok(())
   }
@@ -3957,7 +3930,6 @@ pub struct ValueInfoArgs<'a> {
     pub type_: Option<flatbuffers::WIPOffset<TypeInfo<'a>>>,
     pub doc_string: Option<flatbuffers::WIPOffset<&'a str>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
-    pub const_value: Option<flatbuffers::WIPOffset<Tensor<'a>>>,
 }
 impl<'a> Default for ValueInfoArgs<'a> {
   #[inline]
@@ -3967,7 +3939,6 @@ impl<'a> Default for ValueInfoArgs<'a> {
       type_: None,
       doc_string: None,
       metadata_props: None,
-      const_value: None,
     }
   }
 }
@@ -3994,10 +3965,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> ValueInfoBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(ValueInfo::VT_METADATA_PROPS, metadata_props);
   }
   #[inline]
-  pub fn add_const_value(&mut self, const_value: flatbuffers::WIPOffset<Tensor<'b >>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<Tensor>>(ValueInfo::VT_CONST_VALUE, const_value);
-  }
-  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> ValueInfoBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     ValueInfoBuilder {
@@ -4019,7 +3986,6 @@ impl core::fmt::Debug for ValueInfo<'_> {
       ds.field("type_", &self.type_());
       ds.field("doc_string", &self.doc_string());
       ds.field("metadata_props", &self.metadata_props());
-      ds.field("const_value", &self.const_value());
       ds.finish()
   }
 }
@@ -4316,7 +4282,6 @@ impl<'a> Graph<'a> {
   pub const VT_QUANTIZATION_ANNOTATION: flatbuffers::VOffsetT = 18;
   pub const VT_DOC_STRING: flatbuffers::VOffsetT = 20;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 22;
-  pub const VT_OPSET_IMPORT: flatbuffers::VOffsetT = 24;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -4328,7 +4293,6 @@ impl<'a> Graph<'a> {
     args: &'args GraphArgs<'args>
   ) -> flatbuffers::WIPOffset<Graph<'bldr>> {
     let mut builder = GraphBuilder::new(_fbb);
-    if let Some(x) = args.opset_import { builder.add_opset_import(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
     if let Some(x) = args.quantization_annotation { builder.add_quantization_annotation(x); }
@@ -4413,13 +4377,6 @@ impl<'a> Graph<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry>>>>(Graph::VT_METADATA_PROPS, None)}
   }
-  #[inline]
-  pub fn opset_import(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<OperatorSetId<'a>>>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<OperatorSetId>>>>(Graph::VT_OPSET_IMPORT, None)}
-  }
 }
 
 impl flatbuffers::Verifiable for Graph<'_> {
@@ -4439,7 +4396,6 @@ impl flatbuffers::Verifiable for Graph<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<TensorAnnotation>>>>("quantization_annotation", Self::VT_QUANTIZATION_ANNOTATION, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("doc_string", Self::VT_DOC_STRING, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<OperatorSetId>>>>("opset_import", Self::VT_OPSET_IMPORT, false)?
      .finish();
     Ok(())
   }
@@ -4455,7 +4411,6 @@ pub struct GraphArgs<'a> {
     pub quantization_annotation: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<TensorAnnotation<'a>>>>>,
     pub doc_string: Option<flatbuffers::WIPOffset<&'a str>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
-    pub opset_import: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<OperatorSetId<'a>>>>>,
 }
 impl<'a> Default for GraphArgs<'a> {
   #[inline]
@@ -4471,7 +4426,6 @@ impl<'a> Default for GraphArgs<'a> {
       quantization_annotation: None,
       doc_string: None,
       metadata_props: None,
-      opset_import: None,
     }
   }
 }
@@ -4522,10 +4476,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> GraphBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Graph::VT_METADATA_PROPS, metadata_props);
   }
   #[inline]
-  pub fn add_opset_import(&mut self, opset_import: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<OperatorSetId<'b >>>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Graph::VT_OPSET_IMPORT, opset_import);
-  }
-  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> GraphBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     GraphBuilder {
@@ -4553,7 +4503,6 @@ impl core::fmt::Debug for Graph<'_> {
       ds.field("quantization_annotation", &self.quantization_annotation());
       ds.field("doc_string", &self.doc_string());
       ds.field("metadata_props", &self.metadata_props());
-      ds.field("opset_import", &self.opset_import());
       ds.finish()
   }
 }
@@ -4585,8 +4534,6 @@ impl<'a> Function<'a> {
   pub const VT_DOC_STRING: flatbuffers::VOffsetT = 22;
   pub const VT_METADATA_PROPS: flatbuffers::VOffsetT = 24;
   pub const VT_ATTRIBUTE_NAMES: flatbuffers::VOffsetT = 26;
-  pub const VT_GRAPH_NAME: flatbuffers::VOffsetT = 28;
-  pub const VT_QUANTIZATION_ANNOTATION: flatbuffers::VOffsetT = 30;
   pub const VT_INITIALIZER: flatbuffers::VOffsetT = 32;
 
   #[inline]
@@ -4600,8 +4547,6 @@ impl<'a> Function<'a> {
   ) -> flatbuffers::WIPOffset<Function<'bldr>> {
     let mut builder = FunctionBuilder::new(_fbb);
     if let Some(x) = args.initializer { builder.add_initializer(x); }
-    if let Some(x) = args.quantization_annotation { builder.add_quantization_annotation(x); }
-    if let Some(x) = args.graph_name { builder.add_graph_name(x); }
     if let Some(x) = args.attribute_names { builder.add_attribute_names(x); }
     if let Some(x) = args.metadata_props { builder.add_metadata_props(x); }
     if let Some(x) = args.doc_string { builder.add_doc_string(x); }
@@ -4703,20 +4648,6 @@ impl<'a> Function<'a> {
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>(Function::VT_ATTRIBUTE_NAMES, None)}
   }
   #[inline]
-  pub fn graph_name(&self) -> Option<&'a str> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(Function::VT_GRAPH_NAME, None)}
-  }
-  #[inline]
-  pub fn quantization_annotation(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<TensorAnnotation<'a>>>> {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<TensorAnnotation>>>>(Function::VT_QUANTIZATION_ANNOTATION, None)}
-  }
-  #[inline]
   pub fn initializer(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<Tensor<'a>>>> {
     // Safety:
     // Created from valid Table for this object
@@ -4744,8 +4675,6 @@ impl flatbuffers::Verifiable for Function<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("doc_string", Self::VT_DOC_STRING, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<StringStringEntry>>>>("metadata_props", Self::VT_METADATA_PROPS, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<&'_ str>>>>("attribute_names", Self::VT_ATTRIBUTE_NAMES, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("graph_name", Self::VT_GRAPH_NAME, false)?
-     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<TensorAnnotation>>>>("quantization_annotation", Self::VT_QUANTIZATION_ANNOTATION, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<Tensor>>>>("initializer", Self::VT_INITIALIZER, false)?
      .finish();
     Ok(())
@@ -4764,8 +4693,6 @@ pub struct FunctionArgs<'a> {
     pub doc_string: Option<flatbuffers::WIPOffset<&'a str>>,
     pub metadata_props: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<StringStringEntry<'a>>>>>,
     pub attribute_names: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>,
-    pub graph_name: Option<flatbuffers::WIPOffset<&'a str>>,
-    pub quantization_annotation: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<TensorAnnotation<'a>>>>>,
     pub initializer: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<Tensor<'a>>>>>,
 }
 impl<'a> Default for FunctionArgs<'a> {
@@ -4784,8 +4711,6 @@ impl<'a> Default for FunctionArgs<'a> {
       doc_string: None,
       metadata_props: None,
       attribute_names: None,
-      graph_name: None,
-      quantization_annotation: None,
       initializer: None,
     }
   }
@@ -4845,14 +4770,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> FunctionBuilder<'a, 'b, A> {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Function::VT_ATTRIBUTE_NAMES, attribute_names);
   }
   #[inline]
-  pub fn add_graph_name(&mut self, graph_name: flatbuffers::WIPOffset<&'b  str>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Function::VT_GRAPH_NAME, graph_name);
-  }
-  #[inline]
-  pub fn add_quantization_annotation(&mut self, quantization_annotation: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<TensorAnnotation<'b >>>>) {
-    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Function::VT_QUANTIZATION_ANNOTATION, quantization_annotation);
-  }
-  #[inline]
   pub fn add_initializer(&mut self, initializer: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<Tensor<'b >>>>) {
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(Function::VT_INITIALIZER, initializer);
   }
@@ -4886,8 +4803,6 @@ impl core::fmt::Debug for Function<'_> {
       ds.field("doc_string", &self.doc_string());
       ds.field("metadata_props", &self.metadata_props());
       ds.field("attribute_names", &self.attribute_names());
-      ds.field("graph_name", &self.graph_name());
-      ds.field("quantization_annotation", &self.quantization_annotation());
       ds.field("initializer", &self.initializer());
       ds.finish()
   }

@@ -1694,18 +1694,8 @@ class TypeInfo(object):
             return self._tab.String(o + self._tab.Pos)
         return None
 
-    # TypeInfo
-    def Shape(self) -> Optional[Shape]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
-        if o != 0:
-            x = self._tab.Indirect(o + self._tab.Pos)
-            obj = Shape()
-            obj.Init(self._tab.Bytes, x)
-            return obj
-        return None
-
 def TypeInfoStart(builder: flatbuffers.Builder):
-    builder.StartObject(4)
+    builder.StartObject(3)
 
 def TypeInfoAddValueType(builder: flatbuffers.Builder, valueType: int):
     builder.PrependUint8Slot(0, valueType, 0)
@@ -1715,9 +1705,6 @@ def TypeInfoAddValue(builder: flatbuffers.Builder, value: int):
 
 def TypeInfoAddDenotation(builder: flatbuffers.Builder, denotation: int):
     builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(denotation), 0)
-
-def TypeInfoAddShape(builder: flatbuffers.Builder, shape: int):
-    builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(shape), 0)
 
 def TypeInfoEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -2089,18 +2076,8 @@ class ValueInfo(object):
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
         return o == 0
 
-    # ValueInfo
-    def ConstValue(self) -> Optional[Tensor]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
-        if o != 0:
-            x = self._tab.Indirect(o + self._tab.Pos)
-            obj = Tensor()
-            obj.Init(self._tab.Bytes, x)
-            return obj
-        return None
-
 def ValueInfoStart(builder: flatbuffers.Builder):
-    builder.StartObject(5)
+    builder.StartObject(4)
 
 def ValueInfoAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -2116,9 +2093,6 @@ def ValueInfoAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
 
 def ValueInfoStartMetadataPropsVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
-
-def ValueInfoAddConstValue(builder: flatbuffers.Builder, constValue: int):
-    builder.PrependUOffsetTRelativeSlot(4, flatbuffers.number_types.UOffsetTFlags.py_type(constValue), 0)
 
 def ValueInfoEnd(builder: flatbuffers.Builder) -> int:
     return builder.EndObject()
@@ -2585,32 +2559,8 @@ class Graph(object):
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
         return o == 0
 
-    # Graph
-    def OpsetImport(self, j: int) -> Optional[OperatorSetId]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
-        if o != 0:
-            x = self._tab.Vector(o)
-            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
-            x = self._tab.Indirect(x)
-            obj = OperatorSetId()
-            obj.Init(self._tab.Bytes, x)
-            return obj
-        return None
-
-    # Graph
-    def OpsetImportLength(self) -> int:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
-        if o != 0:
-            return self._tab.VectorLen(o)
-        return 0
-
-    # Graph
-    def OpsetImportIsNone(self) -> bool:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
-        return o == 0
-
 def GraphStart(builder: flatbuffers.Builder):
-    builder.StartObject(11)
+    builder.StartObject(10)
 
 def GraphAddName(builder: flatbuffers.Builder, name: int):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
@@ -2664,12 +2614,6 @@ def GraphAddMetadataProps(builder: flatbuffers.Builder, metadataProps: int):
     builder.PrependUOffsetTRelativeSlot(9, flatbuffers.number_types.UOffsetTFlags.py_type(metadataProps), 0)
 
 def GraphStartMetadataPropsVector(builder, numElems: int) -> int:
-    return builder.StartVector(4, numElems, 4)
-
-def GraphAddOpsetImport(builder: flatbuffers.Builder, opsetImport: int):
-    builder.PrependUOffsetTRelativeSlot(10, flatbuffers.number_types.UOffsetTFlags.py_type(opsetImport), 0)
-
-def GraphStartOpsetImportVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
 def GraphEnd(builder: flatbuffers.Builder) -> int:
@@ -2908,37 +2852,6 @@ class Function(object):
         return o == 0
 
     # Function
-    def GraphName(self) -> Optional[str]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
-        if o != 0:
-            return self._tab.String(o + self._tab.Pos)
-        return None
-
-    # Function
-    def QuantizationAnnotation(self, j: int) -> Optional[TensorAnnotation]:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
-        if o != 0:
-            x = self._tab.Vector(o)
-            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
-            x = self._tab.Indirect(x)
-            obj = TensorAnnotation()
-            obj.Init(self._tab.Bytes, x)
-            return obj
-        return None
-
-    # Function
-    def QuantizationAnnotationLength(self) -> int:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
-        if o != 0:
-            return self._tab.VectorLen(o)
-        return 0
-
-    # Function
-    def QuantizationAnnotationIsNone(self) -> bool:
-        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
-        return o == 0
-
-    # Function
     def Initializer(self, j: int) -> Optional[Tensor]:
         o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
         if o != 0:
@@ -3023,15 +2936,6 @@ def FunctionAddAttributeNames(builder: flatbuffers.Builder, attributeNames: int)
     builder.PrependUOffsetTRelativeSlot(11, flatbuffers.number_types.UOffsetTFlags.py_type(attributeNames), 0)
 
 def FunctionStartAttributeNamesVector(builder, numElems: int) -> int:
-    return builder.StartVector(4, numElems, 4)
-
-def FunctionAddGraphName(builder: flatbuffers.Builder, graphName: int):
-    builder.PrependUOffsetTRelativeSlot(12, flatbuffers.number_types.UOffsetTFlags.py_type(graphName), 0)
-
-def FunctionAddQuantizationAnnotation(builder: flatbuffers.Builder, quantizationAnnotation: int):
-    builder.PrependUOffsetTRelativeSlot(13, flatbuffers.number_types.UOffsetTFlags.py_type(quantizationAnnotation), 0)
-
-def FunctionStartQuantizationAnnotationVector(builder, numElems: int) -> int:
     return builder.StartVector(4, numElems, 4)
 
 def FunctionAddInitializer(builder: flatbuffers.Builder, initializer: int):

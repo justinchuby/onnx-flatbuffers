@@ -140,10 +140,15 @@ def test_function_input_value_info_and_zero_model_version():
     )
     node = ir.Node("", "Identity", [value], [ir.RefAttr("ref", "required", ir.AttributeType.INT)],
                    outputs=[ir.Value(name="y")])
+    initializer = ir.Value(name="local", const_value=ir.Tensor(np.array(3, dtype=np.int64)))
+    initializer.meta["quant_parameter_tensor_names"] = {"SCALE_TENSOR": "scale"}
+    branch = ir.Graph([], [], nodes=[], opset_imports={"ignored": 1})
     function = ir.Function(
         domain="test", name="Identity", overload="",
-        attributes=[ir.Attr("required", ir.AttributeType.INT, None, doc_string="required attribute")],
-        graph=ir.Graph([value], node.outputs, nodes=[node], opset_imports={"": 23}, name="function body"),
+        attributes=[ir.Attr("required", ir.AttributeType.INT, None, doc_string="required attribute"),
+                    ir.AttrGraph("branch", branch)],
+        graph=ir.Graph([value], node.outputs, nodes=[node], initializers=[initializer],
+                       opset_imports={"": 22}, name="function body"),
     )
     model = ir.Model(
         ir.Graph([], [], nodes=[], opset_imports={"": 23}),
@@ -162,7 +167,12 @@ def test_function_input_value_info_and_zero_model_version():
     assert decoded.attributes["required"].type == ir.AttributeType.INT
     assert decoded.attributes["required"].value is None
     assert decoded.attributes["required"].doc_string == "required attribute"
-    assert decoded.graph.name == "function body"
+    assert decoded.graph.name is None
+    local = decoded.graph.initializers["local"]
+    assert local.const_value.numpy() == 3
+    assert "quant_parameter_tensor_names" not in local.meta
+    assert decoded.attributes["branch"].value.opset_imports is decoded.graph.opset_imports
+    assert decoded.graph.opset_imports == {"": 22}
 
 
 def test_reject_non_model(tmp_path):
@@ -231,6 +241,7 @@ def test_external_tensor_round_trip(tmp_path):
         np.testing.assert_array_equal(tensor.numpy(), weight)
         default = result.functions[("test", "ConstantFunction", "")].attributes["default"].value
         assert isinstance(default, ir.ExternalTensor)
+        assert default.name == "default"
         assert default.numpy() == 42
 
 
@@ -271,7 +282,7 @@ def test_direct_codec_without_proto(monkeypatch, tmp_path):
     node = ir.Node(
         "test", "Custom", [weight, None],
         [ir.AttrGraph("branch", branch), ir.AttrSparseTensor("sparse", sparse)],
-        outputs=[ir.Value(name="out")], version=7,
+        outputs=[ir.Value(name="out", shape=ir.Shape([]))], version=7,
     )
     node.outputs[0].const_value = ir.Tensor(np.array(4, dtype=np.int64), name="constant")
     model = ir.Model(
@@ -285,11 +296,12 @@ def test_direct_codec_without_proto(monkeypatch, tmp_path):
         decoded = result.graph.node(0)
         assert decoded.inputs == (initial, None)
         assert decoded.attributes["branch"].value.node(0).inputs[0] is initial
-        assert decoded.attributes["branch"].value.opset_imports == {"nested": 2}
+        assert decoded.attributes["branch"].value.opset_imports is result.opset_imports
+        assert result.opset_imports == {"test": 7}
         assert decoded.version == 7
-        assert decoded.outputs[0].const_value.numpy() == 4
-        assert decoded.outputs[0].const_value.name == "constant"
-        assert initial.type is None and tuple(initial.shape) == (2,)
+        assert decoded.outputs[0].const_value is None
+        assert decoded.outputs[0].shape is None
+        assert initial.type is None
         assert initial.const_value.name == "weight"
         assert initial.meta["quant_parameter_tensor_names"] == {"SCALE_TENSOR": "scale"}
         np.testing.assert_array_equal(decoded.attributes["sparse"].value.values.numpy(), [7])

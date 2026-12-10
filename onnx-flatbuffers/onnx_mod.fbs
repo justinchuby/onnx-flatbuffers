@@ -195,7 +195,6 @@ table Dimension {
 table TypeInfo {
   value:ValueType (id: 1);
   denotation:string (id: 2);
-  shape:Shape (id: 3);
 }
 
 table TensorType {
@@ -231,7 +230,6 @@ table ValueInfo {
   type:TypeInfo (id: 1);
   doc_string:string (id: 2);
   metadata_props:[StringStringEntry] (id: 3);
-  const_value:Tensor (id: 4);
 }
 
 table Node {
@@ -259,7 +257,6 @@ table Graph {
   quantization_annotation:[TensorAnnotation] (id: 7);
   doc_string:string (id: 8);
   metadata_props:[StringStringEntry] (id: 9);
-  opset_import:[OperatorSetId] (id: 10);
 }
 
 table Function {
@@ -275,8 +272,8 @@ table Function {
   doc_string:string (id: 9);
   metadata_props:[StringStringEntry] (id: 10);
   attribute_names:[string] (id: 11);
-  graph_name:string (id: 12);
-  quantization_annotation:[TensorAnnotation] (id: 13);
+  reserved_12:string (id: 12, deprecated);
+  reserved_13:[TensorAnnotation] (id: 13, deprecated);
   initializer:[Tensor] (id: 14);
 }
 
