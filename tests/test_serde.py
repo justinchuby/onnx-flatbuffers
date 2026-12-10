@@ -175,6 +175,30 @@ def test_reject_non_model(tmp_path):
     with pytest.raises(ValueError, match="OFB3"):
         fb.deserialize(b"\x08\x00\x00\x00OFB2" + b"\x00" * 8)
 
+def test_runtime_tensor_round_trip(tmp_path):
+    tensor = fb.RuntimeTensor("runtime-weight", ir.DataType.FLOAT, ir.Shape([2]),
+                              metadata_props={"source": "runtime"})
+    value = ir.Value(name="weight", const_value=tensor)
+    model = ir.Model(ir.Graph([], [value], nodes=[], initializers=[value]), ir_version=12)
+    path = tmp_path / "runtime.onnx2"
+    fb.save(model, path)
+    assert list(tmp_path.iterdir()) == [path]
+    reference = fb.open_model(path).Graph().Initializer(0).ExternalData()
+    assert reference.Location() is None
+    assert reference.Offset() is None
+    assert reference.Length() is None
+    for loaded in (fb.load(path), fb.deserialize(fb.serialize(model))):
+        decoded = loaded.graph.initializers["weight"].const_value
+        assert isinstance(decoded, fb.RuntimeTensor)
+        assert decoded.name == "runtime-weight"
+        assert decoded.dtype == ir.DataType.FLOAT
+        assert tuple(decoded.shape) == (2,)
+        assert decoded.metadata_props == {"source": "runtime"}
+        with pytest.raises(ValueError, match="consuming runtime"):
+            decoded.numpy()
+        assert fb.serialize(loaded) == fb.serialize(model)
+
+
 def test_external_tensor_round_trip(tmp_path):
     model, weight = _model()
     value = model.graph.initializers["weight"]

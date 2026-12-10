@@ -41,6 +41,20 @@ class _SparseTensor:
     dims: tuple[int, ...]
 
 
+class RuntimeTensor(ir.LazyTensor):
+    """Named external tensor to be supplied by the consuming runtime."""
+
+    def __init__(self, name: str, dtype: ir.DataType, shape: ir.Shape, *,
+                 doc_string: str | None = None, metadata_props: dict[str, str] | None = None):
+        if not name:
+            raise ValueError("Runtime external tensors require a nonempty name.")
+        super().__init__(self._unresolved, dtype, shape, name=name,
+                         doc_string=doc_string, metadata_props=metadata_props)
+
+    def _unresolved(self):
+        raise ValueError(f"Runtime tensor {self.name!r} has no data; supply its value in the consuming runtime.")
+
+
 def _text(value):
     return None if value is None else value.decode("utf-8")
 
@@ -172,7 +186,11 @@ class _Encoder:
             fields["IrOriginalName"] = self.string(tensor.name)
             fields["IrOriginalNameIsNone"] = tensor.name is None
         payload = None
-        if isinstance(tensor, ir.ExternalTensor):
+        if isinstance(tensor, RuntimeTensor):
+            if not tensor.name:
+                raise ValueError("Runtime external tensors require a nonempty name.")
+            fields["ExternalData"] = self.table("ExternalData")
+        elif isinstance(tensor, ir.ExternalTensor):
             location = os.fspath(tensor.location)
             if not location or any(value is not None and not 0 <= value < 2**64
                                    for value in (tensor.offset, tensor.length)):
@@ -464,10 +482,14 @@ class _Decoder:
         metadata = dict(name=name, doc_string=_text(table.DocString()), metadata_props=_entries(table))
         if (external := table.ExternalData()) is not None:
             location = _text(external.Location())
-            if not location:
-                raise ValueError(f"External tensor {name!r} is missing its sidecar location.")
             if table.StringDataLength() or table._tab.Offset(4 + 2 * _RAW64_SLOT):
                 raise ValueError(f"External tensor {name!r} also contains embedded data.")
+            if location is None:
+                if not name or external.Offset() is not None or external.Length() is not None:
+                    raise ValueError("Pathless external tensors require a name and cannot have a byte range.")
+                return RuntimeTensor(dtype=dtype, shape=shape, **metadata)
+            if not location:
+                raise ValueError(f"External tensor {name!r} has an empty sidecar location; omit it for runtime resolution.")
             return ir.ExternalTensor(location, external.Offset(), external.Length(), dtype,
                                      shape=shape, base_dir=self.base_dir, **metadata)
         if dtype == ir.DataType.STRING:

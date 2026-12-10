@@ -57,6 +57,11 @@ tensor locations, offsets, and lengths are preserved without embedding or
 copying sidecar files. An `ExternalData` table marks a tensor as external;
 byte offsets and lengths are optional unsigned integers. Dimensions contain
 either a size (including zero), a symbol, or neither for an unknown dimension.
+An external table with no location instead describes a named runtime tensor.
+Construct one with `fb.RuntimeTensor(name, dtype, shape)`. Saving and loading
+the reference does not access a sidecar or invent a path. Before execution,
+the consuming runtime must supply the matching tensor by name, dtype and
+shape (for example, replace the initializer's `const_value` with an `ir.Tensor`).
 `load` resolves relative sidecar locations against the
 model file's directory; pass `base_dir` to `deserialize` for in-memory data.
 Keep the same relative sidecar layout when moving models. The IR codec does
