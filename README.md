@@ -19,7 +19,7 @@ raw_weights = fb.tensor_data(table.Graph().Initializer(0))
 `serialize(model)` returns the same format as `save`, as in-memory bytes.
 `deserialize(buffer)` also accepts an existing read-only mmap. The wire format is
 [`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with root `Model` and identifier
-`OFB2`, not an embedded ONNX protobuf.
+`OFB3`, not an embedded ONNX protobuf. Older wire layouts are not supported.
 
 `open_model` maps the file read-only and reads tables on demand. Individual
 string accesses allocate bytes; raw tensor vector access exposes a NumPy view.
@@ -54,7 +54,10 @@ For large buffers, C++ callers using the generated verifier must set
 String tensors materialize on the IR path. Packed sub-byte tensors retain a
 zero-copy `numpy_packed()` view; `numpy()` unpacks their values. External
 tensor locations, offsets, and lengths are preserved without embedding or
-copying sidecar files. `load` resolves relative sidecar locations against the
+copying sidecar files. An `ExternalData` table marks a tensor as external;
+byte offsets and lengths are optional unsigned integers. Dimensions contain
+either a size (including zero), a symbol, or neither for an unknown dimension.
+`load` resolves relative sidecar locations against the
 model file's directory; pass `base_dir` to `deserialize` for in-memory data.
 Keep the same relative sidecar layout when moving models. The IR codec does
 not expose proto-only state such as training graphs, sparse initializers,
@@ -77,3 +80,5 @@ compiled descriptor, and requires every field to be mapped. Append fields to
 `tools/schema_layout.py` without reordering existing fields or union tags.
 The layout also specifies intentional wire overrides, including `vector64`
 for raw tensor bytes and the ONNX type and dimension oneofs.
+Protobuf's typed numeric arrays and tensor segments are intentionally excluded;
+embedded numeric tensors use only `raw_data64`.

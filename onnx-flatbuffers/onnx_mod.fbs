@@ -76,13 +76,6 @@ enum OperatorStatus : uint8 {
   STABLE = 1,
 }
 
-enum TensorDataLocation : uint8 {
-  DEFAULT = 0,
-  EXTERNAL = 1,
-}
-
-enum DimensionValueType : int8 { UNKNOWN = 0, VALUE = 1, PARAM = 2 }
-
 union ValueType {
   tensor_type:TensorType,
   sequence_type:SequenceType,
@@ -138,7 +131,7 @@ table ShardedDim {
 }
 
 table SimpleShardedDim {
-  dim:DimensionValue (id: 0);
+  dim:Dimension (id: 0);
   num_shards:int64 (id: 1);
 }
 
@@ -173,21 +166,16 @@ table Tensor {
   string_data:[string] (id: 4);
   metadata_props:[StringStringEntry] (id: 5);
   raw_data64:[ubyte] (id: 6, vector64);
-  external_data:[StringStringEntry] (id: 7);
-  data_location:TensorDataLocation (id: 8);
-  segment:TensorSegment (id: 9);
-  float_data:[float32] (id: 10);
-  int32_data:[int32] (id: 11);
-  int64_data:[int64] (id: 12);
-  double_data:[float64] (id: 13);
-  uint64_data:[uint64] (id: 14);
-  ir_original_name:string (id: 15);
-  ir_original_name_is_none:bool (id: 16);
+  external_data:ExternalData (id: 7);
+  ir_original_name:string (id: 8);
+  ir_original_name_is_none:bool (id: 9);
 }
 
-table TensorSegment {
-  begin:int64 (id: 0);
-  end:int64 (id: 1);
+table ExternalData {
+  location:string (id: 0);
+  offset:uint64 = null (id: 1);
+  length:uint64 = null (id: 2);
+  extras:[StringStringEntry] (id: 3);
 }
 
 table SparseTensor {
@@ -201,14 +189,9 @@ table Shape {
 }
 
 table Dimension {
-  value:DimensionValue (id: 0);
-  denotation:string (id: 1);
-}
-
-table DimensionValue {
-  dim_type:DimensionValueType (id: 0);
-  dim_value:int64 (id: 1);
-  dim_param:string (id: 2);
+  size:int64 = null (id: 0);
+  symbol:string (id: 1);
+  denotation:string (id: 2);
 }
 
 table TypeInfo {
@@ -320,4 +303,4 @@ table OpaqueType {
 }
 
 root_type Model;
-file_identifier "OFB2";
+file_identifier "OFB3";

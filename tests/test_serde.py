@@ -120,6 +120,7 @@ def test_nested_types_and_zero_valued_attributes():
     tensor.elem_type = TensorProto.FLOAT
     tensor.shape.dim.add(dim_value=0, denotation="DATA_BATCH")
     tensor.shape.dim.add(dim_param="width")
+    tensor.shape.dim.add(denotation="UNKNOWN")
     node = helper.make_node("Custom", ["x", ""], ["y"], domain="test", axis=0, alpha=-0.0)
     output = ValueInfoProto(name="y", type=value.type)
     proto = helper.make_model(
@@ -171,8 +172,8 @@ def test_reject_non_model(tmp_path):
         fb.open_model(path)
     with pytest.raises(ValueError, match="identifier"):
         fb.deserialize(b"not a model")
-    with pytest.raises(ValueError, match="OFB2"):
-        fb.deserialize(b"\x08\x00\x00\x00OFBS" + b"\x00" * 8)
+    with pytest.raises(ValueError, match="OFB3"):
+        fb.deserialize(b"\x08\x00\x00\x00OFB2" + b"\x00" * 8)
 
 def test_external_tensor_round_trip(tmp_path):
     model, weight = _model()
@@ -191,8 +192,9 @@ def test_external_tensor_round_trip(tmp_path):
     # Saving and loading references does not require the sidecar to exist yet.
     loaded = fb.load(path)
     table = fb.open_model(path).Graph().Initializer(0)
-    assert table.DataLocation() == TensorProto.EXTERNAL
-    assert table.ExternalDataLength() == 3
+    assert table.ExternalData().Location() == b"weights.bin"
+    assert table.ExternalData().Offset() == 8
+    assert table.ExternalData().Length() == 24
     with pytest.raises(ValueError, match="embedded"):
         fb.tensor_data(table)
     sidecar.write_bytes(b"padding!" + weight.tobytes() + struct.pack("<q", 42))
