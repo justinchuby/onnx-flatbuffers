@@ -98,13 +98,14 @@ Set `ONNX_FB_LARGE_TEST=1` to exercise a real >2 GiB write and mmap; use
 
 Regenerate [`onnx_mod.fbs`](onnx-flatbuffers/onnx_mod.fbs) with
 `python tools/generate_schema.py`, then run
-`bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc 25.2.10.
+`bash tools/generate.sh onnx-flatbuffers/onnx_mod.fbs` with flatc from the
+`v25.12.19-2026-02-06-03fffb2` FlatBuffers release.
 The generator checks the pinned upstream ONNX proto checksum and requires every
 field to be mapped or explicitly excluded. Append fields in
 `tools/schema_layout.py` without reordering existing fields or union tags.
 
 Embedded numeric data uses native `vector64` bytes, not protobuf typed numeric
-arrays. flatc 25.2.10 generates native `vector64` bindings only for C++; the
+arrays. The pinned flatc generates native `vector64` bindings only for C++; the
 Python codec handles that field directly, and Python and Rust generated bindings
 expose metadata. C++ callers verifying a large file must set
 `flatbuffers::Verifier::Options::max_size` greater than the file size.

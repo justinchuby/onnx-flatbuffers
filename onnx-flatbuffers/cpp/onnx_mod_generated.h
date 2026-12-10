@@ -9,8 +9,8 @@
 // Ensure the included flatbuffers.h is the same version as when this file was
 // generated, otherwise it may not be compatible.
 static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
-              FLATBUFFERS_VERSION_MINOR == 2 &&
-              FLATBUFFERS_VERSION_REVISION == 10,
+              FLATBUFFERS_VERSION_MINOR == 12 &&
+              FLATBUFFERS_VERSION_REVISION == 19,
              "Non-compatible flatbuffers version included");
 
 namespace onnx {
@@ -507,8 +507,10 @@ template<> struct ValueTypeTraits<onnx::OpaqueType> {
   static const ValueType enum_value = ValueType::opaque_type;
 };
 
-bool VerifyValueType(::flatbuffers::Verifier &verifier, const void *obj, ValueType type);
-bool VerifyValueTypeVector(::flatbuffers::Verifier &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<ValueType> *types);
+template <bool B = false>
+bool VerifyValueType(::flatbuffers::VerifierTemplate<B> &verifier, const void *obj, ValueType type);
+template <bool B = false>
+bool VerifyValueTypeVector(::flatbuffers::VerifierTemplate<B> &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<ValueType> *types);
 
 struct Attribute FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef AttributeBuilder Builder;
@@ -654,7 +656,8 @@ struct Attribute FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_value_is_none(bool _value_is_none = 0) {
     return SetField<uint8_t>(VT_VALUE_IS_NONE, static_cast<uint8_t>(_value_is_none), 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -900,7 +903,8 @@ struct IntIntListEntry FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<int64_t> *mutable_value() {
     return GetPointer<::flatbuffers::Vector<int64_t> *>(VT_VALUE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int64_t>(verifier, VT_KEY, 8) &&
            VerifyOffset(verifier, VT_VALUE) &&
@@ -988,7 +992,8 @@ struct NodeDeviceConfiguration FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::
   bool mutate_pipeline_stage(int32_t _pipeline_stage = 0) {
     return SetField<int32_t>(VT_PIPELINE_STAGE, _pipeline_stage, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_CONFIGURATION_ID) &&
            verifier.VerifyString(configuration_id()) &&
@@ -1094,7 +1099,8 @@ struct ShardingSpec FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::ShardedDim>> *mutable_sharded_dim() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::ShardedDim>> *>(VT_SHARDED_DIM);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_TENSOR_NAME) &&
            verifier.VerifyString(tensor_name()) &&
@@ -1199,7 +1205,8 @@ struct ShardedDim FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::SimpleShardedDim>> *mutable_simple_sharding() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::SimpleShardedDim>> *>(VT_SIMPLE_SHARDING);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int64_t>(verifier, VT_AXIS, 8) &&
            VerifyOffset(verifier, VT_SIMPLE_SHARDING) &&
@@ -1281,7 +1288,8 @@ struct SimpleShardedDim FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_num_shards(int64_t _num_shards = 0) {
     return SetField<int64_t>(VT_NUM_SHARDS, _num_shards, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_DIM) &&
            verifier.VerifyTable(dim()) &&
@@ -1365,7 +1373,8 @@ struct TrainingInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_update_binding() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_UPDATE_BINDING);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_INITIALIZATION) &&
            verifier.VerifyTable(initialization()) &&
@@ -1475,7 +1484,8 @@ struct DeviceConfiguration FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Tabl
   ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *mutable_device() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_DEVICE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -1567,7 +1577,8 @@ struct StringStringEntry FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table 
   ::flatbuffers::String *mutable_value() {
     return GetPointer<::flatbuffers::String *>(VT_VALUE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_KEY) &&
            verifier.VerifyString(key()) &&
@@ -1650,7 +1661,8 @@ struct TensorAnnotation FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_quant_parameter_tensor_names() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_QUANT_PARAMETER_TENSOR_NAMES);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_TENSOR_NAME) &&
            verifier.VerifyString(tensor_name()) &&
@@ -1776,7 +1788,8 @@ struct Tensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::ExternalData *mutable_external_data() {
     return GetPointer<onnx::ExternalData *>(VT_EXTERNAL_DATA);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -1932,7 +1945,8 @@ struct ExternalData FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_extras() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_EXTRAS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_LOCATION) &&
            verifier.VerifyString(location()) &&
@@ -2039,7 +2053,8 @@ struct SparseTensor FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<int64_t> *mutable_dims() {
     return GetPointer<::flatbuffers::Vector<int64_t> *>(VT_DIMS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_VALUES) &&
            verifier.VerifyTable(values()) &&
@@ -2123,7 +2138,8 @@ struct Shape FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::Dimension>> *mutable_dim() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Dimension>> *>(VT_DIM);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_DIM) &&
            verifier.VerifyVector(dim()) &&
@@ -2204,7 +2220,8 @@ struct Dimension FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::String *mutable_denotation() {
     return GetPointer<::flatbuffers::String *>(VT_DENOTATION);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int64_t>(verifier, VT_SIZE, 8) &&
            VerifyOffset(verifier, VT_SYMBOL) &&
@@ -2309,6 +2326,25 @@ struct TypeInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const onnx::OpaqueType *value_as_opaque_type() const {
     return value_type() == onnx::ValueType::opaque_type ? static_cast<const onnx::OpaqueType *>(value()) : nullptr;
   }
+  template<typename T> T *mutable_value_as();
+  onnx::TensorType *mutable_value_as_tensor_type() {
+    return value_type() == onnx::ValueType::tensor_type ? static_cast<onnx::TensorType *>(mutable_value()) : nullptr;
+  }
+  onnx::SequenceType *mutable_value_as_sequence_type() {
+    return value_type() == onnx::ValueType::sequence_type ? static_cast<onnx::SequenceType *>(mutable_value()) : nullptr;
+  }
+  onnx::MapType *mutable_value_as_map_type() {
+    return value_type() == onnx::ValueType::map_type ? static_cast<onnx::MapType *>(mutable_value()) : nullptr;
+  }
+  onnx::OptionalType *mutable_value_as_optional_type() {
+    return value_type() == onnx::ValueType::optional_type ? static_cast<onnx::OptionalType *>(mutable_value()) : nullptr;
+  }
+  onnx::SparseTensorType *mutable_value_as_sparse_tensor_type() {
+    return value_type() == onnx::ValueType::sparse_tensor_type ? static_cast<onnx::SparseTensorType *>(mutable_value()) : nullptr;
+  }
+  onnx::OpaqueType *mutable_value_as_opaque_type() {
+    return value_type() == onnx::ValueType::opaque_type ? static_cast<onnx::OpaqueType *>(mutable_value()) : nullptr;
+  }
   void *mutable_value() {
     return GetPointer<void *>(VT_VALUE);
   }
@@ -2318,7 +2354,8 @@ struct TypeInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::String *mutable_denotation() {
     return GetPointer<::flatbuffers::String *>(VT_DENOTATION);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint8_t>(verifier, VT_VALUE_TYPE, 1) &&
            VerifyOffset(verifier, VT_VALUE) &&
@@ -2333,24 +2370,48 @@ template<> inline const onnx::TensorType *TypeInfo::value_as<onnx::TensorType>()
   return value_as_tensor_type();
 }
 
+template<> inline onnx::TensorType *TypeInfo::mutable_value_as<onnx::TensorType>() {
+  return mutable_value_as_tensor_type();
+}
+
 template<> inline const onnx::SequenceType *TypeInfo::value_as<onnx::SequenceType>() const {
   return value_as_sequence_type();
+}
+
+template<> inline onnx::SequenceType *TypeInfo::mutable_value_as<onnx::SequenceType>() {
+  return mutable_value_as_sequence_type();
 }
 
 template<> inline const onnx::MapType *TypeInfo::value_as<onnx::MapType>() const {
   return value_as_map_type();
 }
 
+template<> inline onnx::MapType *TypeInfo::mutable_value_as<onnx::MapType>() {
+  return mutable_value_as_map_type();
+}
+
 template<> inline const onnx::OptionalType *TypeInfo::value_as<onnx::OptionalType>() const {
   return value_as_optional_type();
+}
+
+template<> inline onnx::OptionalType *TypeInfo::mutable_value_as<onnx::OptionalType>() {
+  return mutable_value_as_optional_type();
 }
 
 template<> inline const onnx::SparseTensorType *TypeInfo::value_as<onnx::SparseTensorType>() const {
   return value_as_sparse_tensor_type();
 }
 
+template<> inline onnx::SparseTensorType *TypeInfo::mutable_value_as<onnx::SparseTensorType>() {
+  return mutable_value_as_sparse_tensor_type();
+}
+
 template<> inline const onnx::OpaqueType *TypeInfo::value_as<onnx::OpaqueType>() const {
   return value_as_opaque_type();
+}
+
+template<> inline onnx::OpaqueType *TypeInfo::mutable_value_as<onnx::OpaqueType>() {
+  return mutable_value_as_opaque_type();
 }
 
 struct TypeInfoBuilder {
@@ -2432,7 +2493,8 @@ struct TensorType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::Shape *mutable_shape() {
     return GetPointer<onnx::Shape *>(VT_SHAPE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int32_t>(verifier, VT_ELEM_TYPE, 4) &&
            VerifyOffset(verifier, VT_SHAPE) &&
@@ -2495,7 +2557,8 @@ struct SequenceType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::TypeInfo *mutable_elem_type() {
     return GetPointer<onnx::TypeInfo *>(VT_ELEM_TYPE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_ELEM_TYPE) &&
            verifier.VerifyTable(elem_type()) &&
@@ -2559,7 +2622,8 @@ struct MapType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::TypeInfo *mutable_value_type() {
     return GetPointer<onnx::TypeInfo *>(VT_VALUE_TYPE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int32_t>(verifier, VT_KEY_TYPE, 4) &&
            VerifyOffset(verifier, VT_VALUE_TYPE) &&
@@ -2622,7 +2686,8 @@ struct OptionalType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::TypeInfo *mutable_elem_type() {
     return GetPointer<onnx::TypeInfo *>(VT_ELEM_TYPE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_ELEM_TYPE) &&
            verifier.VerifyTable(elem_type()) &&
@@ -2686,7 +2751,8 @@ struct SparseTensorType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   onnx::Shape *mutable_shape() {
     return GetPointer<onnx::Shape *>(VT_SHAPE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int32_t>(verifier, VT_ELEM_TYPE, 4) &&
            VerifyOffset(verifier, VT_SHAPE) &&
@@ -2756,7 +2822,8 @@ struct OperatorSetId FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_version(int64_t _version = 0) {
     return SetField<int64_t>(VT_VERSION, _version, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_DOMAIN) &&
            verifier.VerifyString(domain()) &&
@@ -2851,7 +2918,8 @@ struct ValueInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_metadata_props() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -3017,7 +3085,8 @@ struct Node FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool mutate_version(int64_t _version = 0) {
     return SetField<int64_t>(VT_VERSION, _version, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -3249,7 +3318,8 @@ struct Graph FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_metadata_props() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -3497,7 +3567,8 @@ struct Function FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>> *mutable_initializer() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::Tensor>> *>(VT_INITIALIZER);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
@@ -3769,7 +3840,8 @@ struct Model FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *mutable_metadata_props() {
     return GetPointer<::flatbuffers::Vector<::flatbuffers::Offset<onnx::StringStringEntry>> *>(VT_METADATA_PROPS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int64_t>(verifier, VT_IR_VERSION, 8) &&
            VerifyOffset(verifier, VT_OPSET_IMPORT) &&
@@ -3952,7 +4024,8 @@ struct OpaqueType FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   ::flatbuffers::String *mutable_name() {
     return GetPointer<::flatbuffers::String *>(VT_NAME);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_DOMAIN) &&
            verifier.VerifyString(domain()) &&
@@ -4010,7 +4083,8 @@ inline ::flatbuffers::Offset<OpaqueType> CreateOpaqueTypeDirect(
       name__);
 }
 
-inline bool VerifyValueType(::flatbuffers::Verifier &verifier, const void *obj, ValueType type) {
+template <bool B>
+inline bool VerifyValueType(::flatbuffers::VerifierTemplate<B> &verifier, const void *obj, ValueType type) {
   switch (type) {
     case ValueType::NONE: {
       return true;
@@ -4043,7 +4117,8 @@ inline bool VerifyValueType(::flatbuffers::Verifier &verifier, const void *obj, 
   }
 }
 
-inline bool VerifyValueTypeVector(::flatbuffers::Verifier &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<ValueType> *types) {
+template <bool B>
+inline bool VerifyValueTypeVector(::flatbuffers::VerifierTemplate<B> &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<ValueType> *types) {
   if (!values || !types) return !values && !types;
   if (values->size() != types->size()) return false;
   for (::flatbuffers::uoffset_t i = 0; i < values->size(); ++i) {
@@ -4953,14 +5028,16 @@ inline bool SizePrefixedModelBufferHasIdentifier(const void *buf) {
       buf, ModelIdentifier(), true);
 }
 
+template <bool B = false>
 inline bool VerifyModelBuffer(
-    ::flatbuffers::Verifier &verifier) {
-  return verifier.VerifyBuffer<onnx::Model>(ModelIdentifier());
+    ::flatbuffers::VerifierTemplate<B> &verifier) {
+  return verifier.template VerifyBuffer<onnx::Model>(ModelIdentifier());
 }
 
+template <bool B = false>
 inline bool VerifySizePrefixedModelBuffer(
-    ::flatbuffers::Verifier &verifier) {
-  return verifier.VerifySizePrefixedBuffer<onnx::Model,::flatbuffers::uoffset64_t>(ModelIdentifier());
+    ::flatbuffers::VerifierTemplate<B> &verifier) {
+  return verifier.template VerifySizePrefixedBuffer<onnx::Model,::flatbuffers::uoffset64_t>(ModelIdentifier());
 }
 
 inline void FinishModelBuffer(
